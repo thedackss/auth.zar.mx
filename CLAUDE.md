@@ -77,7 +77,10 @@ NestJS 11 + Prisma 7 (Postgres, `citext`) + Redis/BullMQ. Package manager: pnpm.
 - **Contact relay** (`src/contact/`): `POST /contact` with an app key stores a
   contact-form submission (`contact_messages`) and queues an email to
   `CONTACT_TO` (fallback `ADMIN_EMAIL`) with reply-to the sender. Throttled
-  per visitor via `X-Client-IP`; `website` is a honeypot field. Admins read
+  per visitor via `X-Client-IP`; `website` is a honeypot field, and when
+  `TURNSTILE_SECRET` is set the body must carry a valid Cloudflare Turnstile
+  token (`turnstileToken`, verified server-side via siteverify, fail closed;
+  bots that render the page skip the honeypot but never get a token). Admins read
   and mark messages in the panel's "messages" tab (`contact.read`). This is
   the "global zar API" zar.software was waiting for; if more non-auth
   endpoints appear, lift the module into its own service.

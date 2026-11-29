@@ -22,6 +22,9 @@ const EnvSchema = z.object({
     // Inbox that receives contact-form messages (POST /contact). Falls back
     // to ADMIN_EMAIL; with neither set the endpoint answers 503.
     CONTACT_TO: z.email().optional(),
+    // Cloudflare Turnstile secret. When set, POST /contact requires a valid
+    // widget token (turnstileToken); unset skips the check (local dev).
+    TURNSTILE_SECRET: z.string().min(1).optional(),
 
     REDIS_URL: z.url(),
     DATABASE_URL: z.url(),

@@ -1,1491 +1,1628 @@
 {
-    "openapi": "3.0.0",
-    "paths": {
-        "/api": {
-            "get": {
-                "operationId": "AppController_getHello",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "string"
-                                }
-                            }
-                        }
-                    }
-                },
-                "tags": ["App"]
-            }
-        },
-        "/api/health": {
-            "get": {
-                "operationId": "HealthController_check",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["health"]
-            }
-        },
-        "/api/audit/events": {
-            "get": {
-                "operationId": "AuditController_findAll",
-                "parameters": [
-                    {
-                        "name": "userId",
-                        "required": false,
-                        "in": "query",
-                        "description": "Filter by the affected user's id.",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "type",
-                        "required": false,
-                        "in": "query",
-                        "description": "Filter by event type.",
-                        "schema": {
-                            "example": "SIGN_IN_FAILURE",
-                            "type": "string",
-                            "enum": [
-                                "SIGN_UP",
-                                "SIGN_UP_FAILURE",
-                                "SIGN_IN_SUCCESS",
-                                "SIGN_IN_FAILURE",
-                                "SIGN_OUT",
-                                "SIGN_OUT_ALL",
-                                "EMAIL_VERIFIED",
-                                "PASSWORD_SET",
-                                "PASSWORD_CHANGED",
-                                "PASSWORD_RECOVER_REQUESTED",
-                                "ROLE_CHANGED",
-                                "ACCOUNT_DISABLED",
-                                "ACCOUNT_ENABLED",
-                                "APP_CREATED",
-                                "APP_UPDATED",
-                                "APP_KEY_REGENERATED",
-                                "APP_REVOKED",
-                                "APP_ACCESS_GRANTED",
-                                "APP_ACCESS_REVOKED",
-                                "APP_TOKEN_DENIED",
-                                "APP_TOKEN_ISSUED",
-                                "APP_AUTHORIZE",
-                                "APP_AUTHORIZE_DENIED",
-                                "APP_CODE_REDEEMED",
-                                "APP_TOKEN_REFRESHED",
-                                "APP_REFRESH_REUSE_DETECTED",
-                                "APP_TOKEN_REVOKED"
-                            ]
-                        }
-                    },
-                    {
-                        "name": "email",
-                        "required": false,
-                        "in": "query",
-                        "description": "Filter by the email recorded on the event (useful for failed\nsign-ins against unknown accounts).",
-                        "schema": {
-                            "format": "email",
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "page",
-                        "required": true,
-                        "in": "query",
-                        "description": "Page to retrieve (from 1).",
-                        "schema": {
-                            "minimum": 1,
-                            "default": 1,
-                            "example": 1,
-                            "type": "number"
-                        }
-                    },
-                    {
-                        "name": "limit",
-                        "required": true,
-                        "in": "query",
-                        "description": "Items per page (max 100).",
-                        "schema": {
-                            "minimum": 1,
-                            "maximum": 100,
-                            "default": 20,
-                            "example": 20,
-                            "type": "number"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "security": [
-                    {
-                        "cookie": []
-                    }
-                ],
-                "tags": ["audit"]
-            }
-        },
-        "/api/users": {
-            "get": {
-                "operationId": "UsersController_findAll",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "security": [
-                    {
-                        "cookie": []
-                    }
-                ],
-                "tags": ["users"]
-            }
-        },
-        "/api/users/{id}": {
-            "get": {
-                "operationId": "UsersController_findOne",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "security": [
-                    {
-                        "cookie": []
-                    }
-                ],
-                "tags": ["users"]
-            }
-        },
-        "/api/users/{id}/role": {
-            "patch": {
-                "operationId": "UsersController_setRole",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/UpdateUserRoleDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "security": [
-                    {
-                        "cookie": []
-                    }
-                ],
-                "tags": ["users"]
-            }
-        },
-        "/api/users/{id}/disable": {
-            "post": {
-                "operationId": "UsersController_disable",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "security": [
-                    {
-                        "cookie": []
-                    }
-                ],
-                "tags": ["users"]
-            }
-        },
-        "/api/users/{id}/enable": {
-            "post": {
-                "operationId": "UsersController_enable",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "security": [
-                    {
-                        "cookie": []
-                    }
-                ],
-                "tags": ["users"]
-            }
-        },
-        "/api/me": {
-            "get": {
-                "operationId": "AuthController_me",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["auth"]
-            }
-        },
-        "/api/sign-up": {
-            "post": {
-                "operationId": "AuthController_signUp",
-                "parameters": [],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/SignUpDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": ""
-                    }
-                },
-                "tags": ["auth"]
-            }
-        },
-        "/api/sign-in": {
-            "post": {
-                "operationId": "AuthController_signIn",
-                "parameters": [],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/SignInDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["auth"]
-            }
-        },
-        "/api/sign-out": {
-            "post": {
-                "operationId": "AuthController_signOut",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["auth"]
-            }
-        },
-        "/api/sign-out-all": {
-            "post": {
-                "operationId": "AuthController_signOutAll",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["auth"]
-            }
-        },
-        "/api/recover-password": {
-            "post": {
-                "operationId": "AuthController_recoverPassword",
-                "parameters": [],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/RecoverPasswordDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["auth"]
-            }
-        },
-        "/api/set-password": {
-            "post": {
-                "operationId": "AuthController_setPassword",
-                "parameters": [],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/SetPasswordDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["auth"]
-            }
-        },
-        "/api/verify-email": {
-            "get": {
-                "operationId": "AuthController_verifyEmail",
-                "parameters": [
-                    {
-                        "name": "token",
-                        "required": true,
-                        "in": "query",
-                        "description": "Single-use verification token from the email link.",
-                        "schema": {
-                            "minLength": 16,
-                            "maxLength": 256,
-                            "example": "kJ8xq2rP-nV4wYt1aZ7bC3dE6fG9hL0m",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["auth"]
-            }
-        },
-        "/api/resend-verification": {
-            "post": {
-                "operationId": "AuthController_resendVerification",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["auth"]
-            }
-        },
-        "/api/change-password": {
-            "post": {
-                "operationId": "AuthController_changePassword",
-                "parameters": [],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/ChangePasswordDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["auth"]
-            }
-        },
-        "/api/settings": {
-            "get": {
-                "operationId": "SettingsController_get",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "security": [
-                    {
-                        "cookie": []
-                    }
-                ],
-                "tags": ["settings"]
-            },
-            "patch": {
-                "operationId": "SettingsController_update",
-                "parameters": [],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/UpdateSettingsDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "security": [
-                    {
-                        "cookie": []
-                    }
-                ],
-                "tags": ["settings"]
-            }
-        },
-        "/api/apps": {
-            "get": {
-                "operationId": "AppsController_findAll",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["apps"]
-            },
-            "post": {
-                "operationId": "AppsController_create",
-                "parameters": [],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/CreateAppDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": ""
-                    }
-                },
-                "tags": ["apps"]
-            }
-        },
-        "/api/apps/{id}": {
-            "patch": {
-                "operationId": "AppsController_update",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/UpdateAppDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["apps"]
-            },
-            "delete": {
-                "operationId": "AppsController_remove",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["apps"]
-            }
-        },
-        "/api/apps/{id}/key": {
-            "post": {
-                "operationId": "AppsController_regenerateKey",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["apps"]
-            }
-        },
-        "/api/apps/{id}/revoke": {
-            "post": {
-                "operationId": "AppsController_revoke",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["apps"]
-            }
-        },
-        "/api/apps/{id}/access": {
-            "get": {
-                "operationId": "AppsController_listAccess",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["apps"]
-            },
-            "post": {
-                "operationId": "AppsController_grant",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/GrantAccessDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": ""
-                    }
-                },
-                "tags": ["apps"]
-            }
-        },
-        "/api/apps/{id}/access/{accessId}": {
-            "delete": {
-                "operationId": "AppsController_revokeAccess",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "accessId",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["apps"]
-            }
-        },
-        "/api/app/redirect-check": {
-            "get": {
-                "operationId": "AppGatewayController_redirectCheck",
-                "parameters": [
-                    {
-                        "name": "url",
-                        "required": true,
-                        "in": "query",
-                        "description": "Absolute URL the panel wants to send a signed-in user back to.",
-                        "schema": {
-                            "maxLength": 2048,
-                            "format": "uri",
-                            "example": "https://app.domain.tld/callback",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "summary": "May the panel send a user back to this URL after sign-in? Only origins\nof registered, non-revoked apps qualify, so `?redirect=` on the panel\ncan never act as an open redirector. Same trust set as dynamic CORS.",
-                "tags": ["app"]
-            }
-        },
-        "/api/app/sign-up": {
-            "post": {
-                "operationId": "AppGatewayController_signUp",
-                "parameters": [
-                    {
-                        "name": "X-App-Key",
-                        "in": "header",
-                        "description": "The calling app's API key",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/SignUpDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": ""
-                    }
-                },
-                "tags": ["app"]
-            }
-        },
-        "/api/app/token": {
-            "post": {
-                "operationId": "AppGatewayController_token",
-                "parameters": [
-                    {
-                        "name": "X-App-Key",
-                        "in": "header",
-                        "description": "The calling app's API key",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["app"]
-            }
-        },
-        "/api/contact": {
-            "post": {
-                "operationId": "ContactController_send",
-                "parameters": [
-                    {
-                        "name": "X-App-Key",
-                        "in": "header",
-                        "description": "The calling app's API key",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/SendMessageDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    }
-                },
-                "tags": ["contact"]
-            },
-            "get": {
-                "operationId": "ContactController_findAll",
-                "parameters": [
-                    {
-                        "name": "unread",
-                        "required": true,
-                        "in": "query",
-                        "description": "Only messages not yet marked as read.",
-                        "schema": {
-                            "default": false,
-                            "example": false,
-                            "type": "boolean"
-                        }
-                    },
-                    {
-                        "name": "page",
-                        "required": true,
-                        "in": "query",
-                        "description": "Página a recuperar (desde 1).",
-                        "schema": {
-                            "minimum": 1,
-                            "default": 1,
-                            "example": 1,
-                            "type": "number"
-                        }
-                    },
-                    {
-                        "name": "limit",
-                        "required": true,
-                        "in": "query",
-                        "description": "Cantidad de elementos por página (máximo 100).",
-                        "schema": {
-                            "minimum": 1,
-                            "maximum": 100,
-                            "default": 20,
-                            "example": 20,
-                            "type": "number"
-                        }
-                    },
-                    {
-                        "name": "showDeleted",
-                        "required": true,
-                        "in": "query",
-                        "description": "Incluir registros borrados lógicamente. Solo surte efecto para\nadministradores; para el resto se ignora.",
-                        "schema": {
-                            "default": false,
-                            "example": false,
-                            "type": "boolean"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "security": [
-                    {
-                        "cookie": []
-                    }
-                ],
-                "tags": ["contact"]
-            }
-        },
-        "/api/contact/{id}/read": {
-            "post": {
-                "operationId": "ContactController_markRead",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "security": [
-                    {
-                        "cookie": []
-                    }
-                ],
-                "tags": ["contact"]
-            }
-        },
-        "/api/contact/{id}/unread": {
-            "post": {
-                "operationId": "ContactController_markUnread",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "security": [
-                    {
-                        "cookie": []
-                    }
-                ],
-                "tags": ["contact"]
-            }
-        },
-        "/api/app/authorize-check": {
-            "get": {
-                "operationId": "OauthController_authorizeCheck",
-                "parameters": [
-                    {
-                        "name": "client_id",
-                        "required": true,
-                        "in": "query",
-                        "schema": {
-                            "maxLength": 64,
-                            "example": "01900000-0000-7000-8000-000000000001",
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "redirect_uri",
-                        "required": true,
-                        "in": "query",
-                        "description": "Must exactly match one of the app's registered redirect URIs.",
-                        "schema": {
-                            "maxLength": 512,
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "summary": "Is this client_id + redirect_uri pair valid? Public info for the consent screen.",
-                "tags": ["oauth"]
-            }
-        },
-        "/api/app/authorize": {
-            "post": {
-                "operationId": "OauthController_authorize",
-                "parameters": [],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/AuthorizeDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    }
-                },
-                "security": [
-                    {
-                        "cookie": []
-                    }
-                ],
-                "tags": ["oauth"]
-            }
-        },
-        "/api/app/authorize/deny": {
-            "post": {
-                "operationId": "OauthController_deny",
-                "parameters": [],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/AuthorizeDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "security": [
-                    {
-                        "cookie": []
-                    }
-                ],
-                "summary": "The user declined on the consent screen.",
-                "tags": ["oauth"]
-            }
-        },
-        "/api/app/oauth/token": {
-            "post": {
-                "operationId": "OauthController_token",
-                "parameters": [],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/TokenDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["oauth"]
-            }
-        },
-        "/api/app/oauth/revoke": {
-            "post": {
-                "operationId": "OauthController_revoke",
-                "parameters": [],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/RevokeDto"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "tags": ["oauth"]
-            }
-        },
-        "/api/app/oauth/sessions": {
-            "get": {
-                "operationId": "OauthController_sessions",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "security": [
-                    {
-                        "cookie": []
-                    }
-                ],
-                "summary": "Devices / apps the current user is signed into through the PKCE flow.",
-                "tags": ["oauth"]
-            }
-        },
-        "/api/app/oauth/sessions/{familyId}": {
-            "delete": {
-                "operationId": "OauthController_revokeSession",
-                "parameters": [
-                    {
-                        "name": "familyId",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": ""
-                    }
-                },
-                "security": [
-                    {
-                        "cookie": []
-                    }
-                ],
-                "tags": ["oauth"]
-            }
-        }
-    },
-    "info": {
-        "title": "Zar Auth API",
-        "description": "Authentication and authorization service for zar.mx",
-        "version": "1.0",
-        "contact": {}
-    },
-    "tags": [],
-    "servers": [],
-    "components": {
-        "securitySchemes": {
-            "cookie": {
-                "type": "apiKey",
-                "in": "cookie",
-                "name": "zar.session.id"
-            }
-        },
-        "schemas": {
-            "UpdateUserRoleDto": {
-                "type": "object",
-                "properties": {
-                    "role": {
-                        "type": "string",
-                        "description": "Role to assign to the user.",
-                        "example": "ADMIN",
-                        "enum": ["USER", "ADMIN"]
-                    }
-                },
-                "required": ["role"]
-            },
-            "SignUpDto": {
-                "type": "object",
-                "properties": {
-                    "email": {
-                        "type": "string",
-                        "description": "Email address for the new account. Normalized to lowercase.",
-                        "example": "user@domain.tld",
-                        "maxLength": 254,
-                        "format": "email"
-                    },
-                    "password": {
-                        "type": "string",
-                        "description": "Account password. Must be strong: mix of upper/lowercase, number, and symbol.",
-                        "example": "{{password}}",
-                        "maxLength": 128
-                    },
-                    "lang": {
-                        "description": "Language for the account's emails (\"en\" default). Consumer apps pass\nthe language of the page the user signed up from.",
-                        "example": "es",
-                        "enum": ["en", "es"],
-                        "type": "string"
-                    }
-                },
-                "required": ["email", "password"]
-            },
-            "SignInDto": {
-                "type": "object",
-                "properties": {
-                    "email": {
-                        "type": "string",
-                        "description": "Email address of the account.",
-                        "example": "empleado@hotel.com",
-                        "maxLength": 254,
-                        "format": "email"
-                    },
-                    "password": {
-                        "type": "string",
-                        "description": "Account password.",
-                        "example": "{{password}}",
-                        "minLength": 1,
-                        "maxLength": 128
-                    }
-                },
-                "required": ["email", "password"]
-            },
-            "RecoverPasswordDto": {
-                "type": "object",
-                "properties": {
-                    "email": {
-                        "type": "string",
-                        "description": "Email address of the account to recover.",
-                        "example": "user@example.com",
-                        "maxLength": 254,
-                        "format": "email"
-                    }
-                },
-                "required": ["email"]
-            },
-            "SetPasswordDto": {
-                "type": "object",
-                "properties": {
-                    "token": {
-                        "type": "string",
-                        "description": "Single-use token from the invitation email.",
-                        "example": "kJ8xq2rP-nV4wYt1aZ7bC3dE6fG9hL0m",
-                        "minLength": 16,
-                        "maxLength": 256
-                    },
-                    "password": {
-                        "type": "string",
-                        "description": "New password. Must be strong: mix of upper/lowercase, number, and symbol.",
-                        "example": "{{password}}",
-                        "maxLength": 128
-                    }
-                },
-                "required": ["token", "password"]
-            },
-            "ChangePasswordDto": {
-                "type": "object",
-                "properties": {
-                    "currentPassword": {
-                        "type": "string",
-                        "description": "The account's current password.",
-                        "example": "{{password}}",
-                        "minLength": 1,
-                        "maxLength": 128
-                    },
-                    "newPassword": {
-                        "type": "string",
-                        "description": "New password. Must be strong: mix of upper/lowercase, number, and symbol.",
-                        "example": "{{newPassword}}",
-                        "maxLength": 128
-                    }
-                },
-                "required": ["currentPassword", "newPassword"]
-            },
-            "UpdateSettingsDto": {
-                "type": "object",
-                "properties": {
-                    "signupEnabled": {
-                        "type": "boolean",
-                        "description": "Allows direct public sign-up on auth.zar.mx itself. App-mediated\nsign-up is governed per app, not by this flag.",
-                        "example": false
-                    }
+  "openapi": "3.0.0",
+  "paths": {
+    "/api": {
+      "get": {
+        "operationId": "AppController_getHello",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
                 }
-            },
-            "CreateAppDto": {
-                "type": "object",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "example": "anyxa",
-                        "minLength": 2,
-                        "maxLength": 64
-                    },
-                    "url": {
-                        "type": "string",
-                        "example": "https://app.domain.tld",
-                        "maxLength": 255,
-                        "format": "uri"
-                    },
-                    "public": {
-                        "type": "boolean",
-                        "description": "Public apps accept any zar user; private apps require access grants.",
-                        "example": false
-                    },
-                    "confidential": {
-                        "type": "boolean",
-                        "description": "Server-side app whose key never reaches a browser. Only confidential\napps may forward their visitor's X-Client-IP / X-Client-User-Agent.",
-                        "example": true
-                    },
-                    "redirectUris": {
-                        "description": "OAuth (PKCE) callback URIs, matched exactly. https URLs or custom\nschemes such as \"xp24://auth/callback\"; http only for localhost.",
-                        "example": [
-                            "https://app.domain.tld/auth/callback",
-                            "xp24://auth/callback"
-                        ],
-                        "maxItems": 20,
-                        "type": "array",
-                        "items": {
-                            "type": "string",
-                            "maxLength": 512
-                        }
-                    }
-                },
-                "required": ["name", "public"]
-            },
-            "UpdateAppDto": {
-                "type": "object",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "example": "anyxa",
-                        "minLength": 2,
-                        "maxLength": 64
-                    },
-                    "url": {
-                        "type": "string",
-                        "example": "https://app.domain.tld",
-                        "maxLength": 255,
-                        "format": "uri"
-                    },
-                    "public": {
-                        "type": "boolean",
-                        "description": "Public apps accept any zar user; private apps require access grants.",
-                        "example": false
-                    },
-                    "confidential": {
-                        "type": "boolean",
-                        "description": "Server-side app whose key never reaches a browser. Only confidential\napps may forward their visitor's X-Client-IP / X-Client-User-Agent.",
-                        "example": true
-                    },
-                    "redirectUris": {
-                        "description": "OAuth (PKCE) callback URIs, matched exactly. https URLs or custom\nschemes such as \"xp24://auth/callback\"; http only for localhost.",
-                        "example": [
-                            "https://app.domain.tld/auth/callback",
-                            "xp24://auth/callback"
-                        ],
-                        "maxItems": 20,
-                        "type": "array",
-                        "items": {
-                            "type": "string",
-                            "maxLength": 512
-                        }
-                    }
-                }
-            },
-            "GrantAccessDto": {
-                "type": "object",
-                "properties": {
-                    "email": {
-                        "type": "string",
-                        "description": "Email to grant. Binds to the existing user with that email, or\npre-authorizes the email to sign up through this app.",
-                        "example": "user@example.com",
-                        "maxLength": 254,
-                        "format": "email"
-                    }
-                },
-                "required": ["email"]
-            },
-            "SendMessageDto": {
-                "type": "object",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "description": "Sender's name.",
-                        "example": "Jane Doe",
-                        "minLength": 1,
-                        "maxLength": 100
-                    },
-                    "email": {
-                        "type": "string",
-                        "description": "Sender's email; replies go there.",
-                        "example": "user@domain.tld",
-                        "maxLength": 254,
-                        "format": "email"
-                    },
-                    "message": {
-                        "type": "string",
-                        "description": "The message body.",
-                        "example": "Hi, I need a website for my shop.",
-                        "minLength": 1,
-                        "maxLength": 3000
-                    },
-                    "lang": {
-                        "type": "string",
-                        "description": "Language of the page the form was on; drives the stored locale.",
-                        "example": "es",
-                        "enum": ["en", "es"]
-                    },
-                    "website": {
-                        "type": "string",
-                        "description": "Honeypot: a hidden field real visitors never fill. A non-empty value\nmakes the request succeed without storing or sending anything.",
-                        "example": "",
-                        "maxLength": 200
-                    }
-                },
-                "required": ["name", "email", "message"]
-            },
-            "AuthorizeDto": {
-                "type": "object",
-                "properties": {
-                    "client_id": {
-                        "type": "string",
-                        "example": "01900000-0000-7000-8000-000000000001",
-                        "maxLength": 64
-                    },
-                    "redirect_uri": {
-                        "type": "string",
-                        "description": "Must exactly match one of the app's registered redirect URIs.",
-                        "maxLength": 512
-                    },
-                    "code_challenge": {
-                        "type": "string",
-                        "description": "BASE64URL(SHA256(code_verifier)), 43 chars.",
-                        "pattern": "^[A-Za-z0-9_-]{43}$"
-                    },
-                    "code_challenge_method": {
-                        "type": "string",
-                        "description": "Only S256 is accepted.",
-                        "enum": ["S256"]
-                    },
-                    "state": {
-                        "type": "string",
-                        "description": "Opaque value echoed back to the app on redirect.",
-                        "maxLength": 512
-                    }
-                },
-                "required": [
-                    "client_id",
-                    "redirect_uri",
-                    "code_challenge",
-                    "code_challenge_method"
-                ]
-            },
-            "TokenDto": {
-                "type": "object",
-                "properties": {
-                    "grant_type": {
-                        "type": "string",
-                        "example": "authorization_code",
-                        "enum": ["authorization_code", "refresh_token"]
-                    },
-                    "client_id": {
-                        "type": "string",
-                        "description": "The app id.",
-                        "maxLength": 64
-                    },
-                    "code": {
-                        "type": "string",
-                        "description": "authorization_code: the code received on the redirect.",
-                        "maxLength": 128
-                    },
-                    "code_verifier": {
-                        "type": "string",
-                        "description": "authorization_code: the PKCE verifier the challenge was built from.",
-                        "pattern": "^[A-Za-z0-9._~-]{43,128}$"
-                    },
-                    "redirect_uri": {
-                        "type": "string",
-                        "description": "authorization_code: must equal the redirect_uri used to get the code.",
-                        "maxLength": 512
-                    },
-                    "device_name": {
-                        "type": "string",
-                        "description": "authorization_code: optional label shown in the user's device list.",
-                        "maxLength": 100
-                    },
-                    "refresh_token": {
-                        "type": "string",
-                        "description": "refresh_token: the current refresh token (rotated on every use).",
-                        "maxLength": 128
-                    }
-                },
-                "required": ["grant_type", "client_id"]
-            },
-            "RevokeDto": {
-                "type": "object",
-                "properties": {
-                    "client_id": {
-                        "type": "string",
-                        "maxLength": 64
-                    },
-                    "refresh_token": {
-                        "type": "string",
-                        "maxLength": 128
-                    }
-                },
-                "required": ["client_id", "refresh_token"]
+              }
             }
-        }
+          }
+        },
+        "tags": [
+          "App"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/audit/events": {
+      "get": {
+        "operationId": "AuditController_findAll",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by the affected user's id.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "Filter by event type.",
+            "schema": {
+              "example": "SIGN_IN_FAILURE",
+              "type": "string",
+              "enum": [
+                "SIGN_UP",
+                "SIGN_UP_FAILURE",
+                "SIGN_IN_SUCCESS",
+                "SIGN_IN_FAILURE",
+                "SIGN_OUT",
+                "SIGN_OUT_ALL",
+                "EMAIL_VERIFIED",
+                "PASSWORD_SET",
+                "PASSWORD_CHANGED",
+                "PASSWORD_RECOVER_REQUESTED",
+                "ROLE_CHANGED",
+                "ACCOUNT_DISABLED",
+                "ACCOUNT_ENABLED",
+                "APP_CREATED",
+                "APP_UPDATED",
+                "APP_KEY_REGENERATED",
+                "APP_REVOKED",
+                "APP_ACCESS_GRANTED",
+                "APP_ACCESS_REVOKED",
+                "APP_TOKEN_DENIED",
+                "APP_TOKEN_ISSUED",
+                "APP_AUTHORIZE",
+                "APP_AUTHORIZE_DENIED",
+                "APP_CODE_REDEEMED",
+                "APP_TOKEN_REFRESHED",
+                "APP_REFRESH_REUSE_DETECTED",
+                "APP_TOKEN_REVOKED"
+              ]
+            }
+          },
+          {
+            "name": "email",
+            "required": false,
+            "in": "query",
+            "description": "Filter by the email recorded on the event (useful for failed\nsign-ins against unknown accounts).",
+            "schema": {
+              "format": "email",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "description": "Page to retrieve (from 1).",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "description": "Items per page (max 100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/users": {
+      "get": {
+        "operationId": "UsersController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}": {
+      "get": {
+        "operationId": "UsersController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}/role": {
+      "patch": {
+        "operationId": "UsersController_setRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}/disable": {
+      "post": {
+        "operationId": "UsersController_disable",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}/enable": {
+      "post": {
+        "operationId": "UsersController_enable",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/sign-up": {
+      "post": {
+        "operationId": "AuthController_signUp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/sign-in": {
+      "post": {
+        "operationId": "AuthController_signIn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/sign-out": {
+      "post": {
+        "operationId": "AuthController_signOut",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/sign-out-all": {
+      "post": {
+        "operationId": "AuthController_signOutAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/recover-password": {
+      "post": {
+        "operationId": "AuthController_recoverPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoverPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/set-password": {
+      "post": {
+        "operationId": "AuthController_setPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/verify-email": {
+      "get": {
+        "operationId": "AuthController_verifyEmail",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "query",
+            "description": "Single-use verification token from the email link.",
+            "schema": {
+              "minLength": 16,
+              "maxLength": 256,
+              "example": "kJ8xq2rP-nV4wYt1aZ7bC3dE6fG9hL0m",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/resend-verification": {
+      "post": {
+        "operationId": "AuthController_resendVerification",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/change-password": {
+      "post": {
+        "operationId": "AuthController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/settings": {
+      "get": {
+        "operationId": "SettingsController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "settings"
+        ]
+      },
+      "patch": {
+        "operationId": "SettingsController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/apps": {
+      "get": {
+        "operationId": "AppsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "apps"
+        ]
+      },
+      "post": {
+        "operationId": "AppsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAppDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/api/apps/{id}": {
+      "patch": {
+        "operationId": "AppsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAppDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "apps"
+        ]
+      },
+      "delete": {
+        "operationId": "AppsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/api/apps/{id}/key": {
+      "post": {
+        "operationId": "AppsController_regenerateKey",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/api/apps/{id}/revoke": {
+      "post": {
+        "operationId": "AppsController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/api/apps/{id}/access": {
+      "get": {
+        "operationId": "AppsController_listAccess",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "apps"
+        ]
+      },
+      "post": {
+        "operationId": "AppsController_grant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantAccessDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/api/apps/{id}/access/{accessId}": {
+      "delete": {
+        "operationId": "AppsController_revokeAccess",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "accessId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/api/app/redirect-check": {
+      "get": {
+        "operationId": "AppGatewayController_redirectCheck",
+        "parameters": [
+          {
+            "name": "url",
+            "required": true,
+            "in": "query",
+            "description": "Absolute URL the panel wants to send a signed-in user back to.",
+            "schema": {
+              "maxLength": 2048,
+              "format": "uri",
+              "example": "https://app.domain.tld/callback",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "May the panel send a user back to this URL after sign-in? Only origins\nof registered, non-revoked apps qualify, so `?redirect=` on the panel\ncan never act as an open redirector. Same trust set as dynamic CORS.",
+        "tags": [
+          "app"
+        ]
+      }
+    },
+    "/api/app/sign-up": {
+      "post": {
+        "operationId": "AppGatewayController_signUp",
+        "parameters": [
+          {
+            "name": "X-App-Key",
+            "in": "header",
+            "description": "The calling app's API key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "app"
+        ]
+      }
+    },
+    "/api/app/token": {
+      "post": {
+        "operationId": "AppGatewayController_token",
+        "parameters": [
+          {
+            "name": "X-App-Key",
+            "in": "header",
+            "description": "The calling app's API key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "app"
+        ]
+      }
+    },
+    "/api/contact": {
+      "post": {
+        "operationId": "ContactController_send",
+        "parameters": [
+          {
+            "name": "X-App-Key",
+            "in": "header",
+            "description": "The calling app's API key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "contact"
+        ]
+      },
+      "get": {
+        "operationId": "ContactController_findAll",
+        "parameters": [
+          {
+            "name": "unread",
+            "required": true,
+            "in": "query",
+            "description": "Only messages not yet marked as read.",
+            "schema": {
+              "default": false,
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "description": "Página a recuperar (desde 1).",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "description": "Cantidad de elementos por página (máximo 100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "showDeleted",
+            "required": true,
+            "in": "query",
+            "description": "Incluir registros borrados lógicamente. Solo surte efecto para\nadministradores; para el resto se ignora.",
+            "schema": {
+              "default": false,
+              "example": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "contact"
+        ]
+      }
+    },
+    "/api/contact/{id}/read": {
+      "post": {
+        "operationId": "ContactController_markRead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "contact"
+        ]
+      }
+    },
+    "/api/contact/{id}/unread": {
+      "post": {
+        "operationId": "ContactController_markUnread",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "contact"
+        ]
+      }
+    },
+    "/api/app/authorize-check": {
+      "get": {
+        "operationId": "OauthController_authorizeCheck",
+        "parameters": [
+          {
+            "name": "client_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 64,
+              "example": "01900000-0000-7000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "redirect_uri",
+            "required": true,
+            "in": "query",
+            "description": "Must exactly match one of the app's registered redirect URIs.",
+            "schema": {
+              "maxLength": 512,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Is this client_id + redirect_uri pair valid? Public info for the consent screen.",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/api/app/authorize": {
+      "post": {
+        "operationId": "OauthController_authorize",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/api/app/authorize/deny": {
+      "post": {
+        "operationId": "OauthController_deny",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "The user declined on the consent screen.",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/api/app/oauth/token": {
+      "post": {
+        "operationId": "OauthController_token",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/api/app/oauth/revoke": {
+      "post": {
+        "operationId": "OauthController_revoke",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/api/app/oauth/sessions": {
+      "get": {
+        "operationId": "OauthController_sessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Devices / apps the current user is signed into through the PKCE flow.",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/api/app/oauth/sessions/{familyId}": {
+      "delete": {
+        "operationId": "OauthController_revokeSession",
+        "parameters": [
+          {
+            "name": "familyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "oauth"
+        ]
+      }
     }
+  },
+  "info": {
+    "title": "Zar Auth API",
+    "description": "Authentication and authorization service for zar.mx",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "zar.session.id"
+      }
+    },
+    "schemas": {
+      "UpdateUserRoleDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "description": "Role to assign to the user.",
+            "example": "ADMIN",
+            "enum": [
+              "USER",
+              "ADMIN"
+            ]
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "SignUpDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email address for the new account. Normalized to lowercase.",
+            "example": "user@domain.tld",
+            "maxLength": 254,
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "description": "Account password. Must be strong: mix of upper/lowercase, number, and symbol.",
+            "example": "{{password}}",
+            "maxLength": 128
+          },
+          "lang": {
+            "description": "Language for the account's emails (\"en\" default). Consumer apps pass\nthe language of the page the user signed up from.",
+            "example": "es",
+            "enum": [
+              "en",
+              "es"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "SignInDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email address of the account.",
+            "example": "empleado@hotel.com",
+            "maxLength": 254,
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "description": "Account password.",
+            "example": "{{password}}",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "RecoverPasswordDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email address of the account to recover.",
+            "example": "user@example.com",
+            "maxLength": 254,
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "SetPasswordDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Single-use token from the invitation email.",
+            "example": "kJ8xq2rP-nV4wYt1aZ7bC3dE6fG9hL0m",
+            "minLength": 16,
+            "maxLength": 256
+          },
+          "password": {
+            "type": "string",
+            "description": "New password. Must be strong: mix of upper/lowercase, number, and symbol.",
+            "example": "{{password}}",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "description": "The account's current password.",
+            "example": "{{password}}",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "New password. Must be strong: mix of upper/lowercase, number, and symbol.",
+            "example": "{{newPassword}}",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "UpdateSettingsDto": {
+        "type": "object",
+        "properties": {
+          "signupEnabled": {
+            "type": "boolean",
+            "description": "Allows direct public sign-up on auth.zar.mx itself. App-mediated\nsign-up is governed per app, not by this flag.",
+            "example": false
+          }
+        }
+      },
+      "CreateAppDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "anyxa",
+            "minLength": 2,
+            "maxLength": 64
+          },
+          "url": {
+            "type": "string",
+            "example": "https://app.domain.tld",
+            "maxLength": 255,
+            "format": "uri"
+          },
+          "public": {
+            "type": "boolean",
+            "description": "Public apps accept any zar user; private apps require access grants.",
+            "example": false
+          },
+          "confidential": {
+            "type": "boolean",
+            "description": "Server-side app whose key never reaches a browser. Only confidential\napps may forward their visitor's X-Client-IP / X-Client-User-Agent.",
+            "example": true
+          },
+          "redirectUris": {
+            "description": "OAuth (PKCE) callback URIs, matched exactly. https URLs or custom\nschemes such as \"xp24://auth/callback\"; http only for localhost.",
+            "example": [
+              "https://app.domain.tld/auth/callback",
+              "xp24://auth/callback"
+            ],
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        },
+        "required": [
+          "name",
+          "public"
+        ]
+      },
+      "UpdateAppDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "anyxa",
+            "minLength": 2,
+            "maxLength": 64
+          },
+          "url": {
+            "type": "string",
+            "example": "https://app.domain.tld",
+            "maxLength": 255,
+            "format": "uri"
+          },
+          "public": {
+            "type": "boolean",
+            "description": "Public apps accept any zar user; private apps require access grants.",
+            "example": false
+          },
+          "confidential": {
+            "type": "boolean",
+            "description": "Server-side app whose key never reaches a browser. Only confidential\napps may forward their visitor's X-Client-IP / X-Client-User-Agent.",
+            "example": true
+          },
+          "redirectUris": {
+            "description": "OAuth (PKCE) callback URIs, matched exactly. https URLs or custom\nschemes such as \"xp24://auth/callback\"; http only for localhost.",
+            "example": [
+              "https://app.domain.tld/auth/callback",
+              "xp24://auth/callback"
+            ],
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "GrantAccessDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email to grant. Binds to the existing user with that email, or\npre-authorizes the email to sign up through this app.",
+            "example": "user@example.com",
+            "maxLength": 254,
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "SendMessageDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Sender's name.",
+            "example": "Jane Doe",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "description": "Sender's email; replies go there.",
+            "example": "user@domain.tld",
+            "maxLength": 254,
+            "format": "email"
+          },
+          "message": {
+            "type": "string",
+            "description": "The message body.",
+            "example": "Hi, I need a website for my shop.",
+            "minLength": 1,
+            "maxLength": 3000
+          },
+          "lang": {
+            "type": "string",
+            "description": "Language of the page the form was on; drives the stored locale.",
+            "example": "es",
+            "enum": [
+              "en",
+              "es"
+            ]
+          },
+          "website": {
+            "type": "string",
+            "description": "Honeypot: a hidden field real visitors never fill. A non-empty value\nmakes the request succeed without storing or sending anything.",
+            "example": "",
+            "maxLength": 200
+          },
+          "turnstileToken": {
+            "type": "string",
+            "description": "Cloudflare Turnstile token from the widget (cf-turnstile-response).\nRequired when the server has TURNSTILE_SECRET configured.",
+            "example": "0.abc...",
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "message"
+        ]
+      },
+      "AuthorizeDto": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "example": "01900000-0000-7000-8000-000000000001",
+            "maxLength": 64
+          },
+          "redirect_uri": {
+            "type": "string",
+            "description": "Must exactly match one of the app's registered redirect URIs.",
+            "maxLength": 512
+          },
+          "code_challenge": {
+            "type": "string",
+            "description": "BASE64URL(SHA256(code_verifier)), 43 chars.",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "code_challenge_method": {
+            "type": "string",
+            "description": "Only S256 is accepted.",
+            "enum": [
+              "S256"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "description": "Opaque value echoed back to the app on redirect.",
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "client_id",
+          "redirect_uri",
+          "code_challenge",
+          "code_challenge_method"
+        ]
+      },
+      "TokenDto": {
+        "type": "object",
+        "properties": {
+          "grant_type": {
+            "type": "string",
+            "example": "authorization_code",
+            "enum": [
+              "authorization_code",
+              "refresh_token"
+            ]
+          },
+          "client_id": {
+            "type": "string",
+            "description": "The app id.",
+            "maxLength": 64
+          },
+          "code": {
+            "type": "string",
+            "description": "authorization_code: the code received on the redirect.",
+            "maxLength": 128
+          },
+          "code_verifier": {
+            "type": "string",
+            "description": "authorization_code: the PKCE verifier the challenge was built from.",
+            "pattern": "^[A-Za-z0-9._~-]{43,128}$"
+          },
+          "redirect_uri": {
+            "type": "string",
+            "description": "authorization_code: must equal the redirect_uri used to get the code.",
+            "maxLength": 512
+          },
+          "device_name": {
+            "type": "string",
+            "description": "authorization_code: optional label shown in the user's device list.",
+            "maxLength": 100
+          },
+          "refresh_token": {
+            "type": "string",
+            "description": "refresh_token: the current refresh token (rotated on every use).",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "grant_type",
+          "client_id"
+        ]
+      },
+      "RevokeDto": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "refresh_token": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "client_id",
+          "refresh_token"
+        ]
+      }
+    }
+  }
 }

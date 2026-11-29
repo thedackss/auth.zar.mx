@@ -43,6 +43,10 @@ const ES: Record<string, string> = {
     "Invalid refresh token": "El token de actualización no es válido",
     "Refresh token has expired": "El token de actualización ha caducado",
 
+    // contact relay
+    "Verification failed, please try again":
+        "La verificación falló, inténtalo de nuevo",
+
     // validation (custom messages on DTOs)
     "Email address is not valid": "El correo electrónico no es válido",
     "Password must include upper and lower case letters, a number, and a symbol (8+ characters)":

@@ -61,4 +61,14 @@ export class SendMessageDto {
     @IsString()
     @MaxLength(200)
     website?: string;
+
+    /**
+     * Cloudflare Turnstile token from the widget (cf-turnstile-response).
+     * Required when the server has TURNSTILE_SECRET configured.
+     * @example "0.abc..."
+     */
+    @IsOptional()
+    @IsString()
+    @MaxLength(2048)
+    turnstileToken?: string;
 }

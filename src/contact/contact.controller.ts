@@ -1,4 +1,5 @@
 import {
+    BadRequestException,
     Body,
     Controller,
     Get,
@@ -24,6 +25,7 @@ import { FindOneUserDto } from "@/users/dto/find-one.dto";
 import { ContactService } from "./contact.service";
 import { MessagesQueryDto } from "./dto/messages-query.dto";
 import { SendMessageDto } from "./dto/send-message.dto";
+import { TurnstileService } from "./turnstile.service";
 
 /**
  * Contact-form relay for zar sites. The site's backend forwards the form
@@ -36,7 +38,10 @@ import { SendMessageDto } from "./dto/send-message.dto";
 export class ContactController {
     private readonly logger = new Logger(ContactController.name);
 
-    constructor(private readonly contact: ContactService) {}
+    constructor(
+        private readonly contact: ContactService,
+        private readonly turnstile: TurnstileService,
+    ) {}
 
     @Post()
     @AppAuthenticated()
@@ -54,7 +59,18 @@ export class ContactController {
             return { data: null, message: "Message received" };
         }
 
-        const row = await this.contact.send(app, body, requestMeta(req));
+        const meta = requestMeta(req);
+
+        // Browser bots that skip the honeypot still have no Turnstile token
+        // (or a replayed one); the widget only hands tokens to real browsers.
+        if (!(await this.turnstile.verify(body.turnstileToken, meta.ip))) {
+            this.logger.warn(`Turnstile failed from ${app.name} (${meta.ip})`);
+            throw new BadRequestException(
+                "Verification failed, please try again",
+            );
+        }
+
+        const row = await this.contact.send(app, body, meta);
         return { data: { id: row.id }, message: "Message received" };
     }
 
