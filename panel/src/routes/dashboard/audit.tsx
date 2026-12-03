@@ -4,7 +4,17 @@ import { ApiError, type AuthEvent, api, type Paginated } from "@/api";
 import { AdminOnly } from "./-admin";
 import shared from "./-shared.module.scss";
 
+interface AuditSearch {
+    page?: number;
+}
+
 export const Route = createFileRoute("/dashboard/audit")({
+    validateSearch: (s: Record<string, unknown>): AuditSearch => ({
+        page:
+            typeof s.page === "number" && s.page > 1
+                ? Math.floor(s.page)
+                : undefined,
+    }),
     component: () => (
         <AdminOnly>
             <Audit />
@@ -13,7 +23,14 @@ export const Route = createFileRoute("/dashboard/audit")({
 });
 
 function Audit() {
-    const [page, setPage] = useState(1);
+    const { page: pageParam } = Route.useSearch();
+    const navigate = Route.useNavigate();
+    const page = pageParam ?? 1;
+    const setPage = (next: number) =>
+        void navigate({
+            search: { page: next > 1 ? next : undefined },
+            replace: true,
+        });
     const [events, setEvents] = useState<Paginated<AuthEvent> | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -77,7 +94,7 @@ function Audit() {
                     type="button"
                     className={shared.action}
                     disabled={page <= 1}
-                    onClick={() => setPage((p) => p - 1)}
+                    onClick={() => setPage(page - 1)}
                 >
                     prev
                 </button>
@@ -89,7 +106,7 @@ function Audit() {
                     type="button"
                     className={shared.action}
                     disabled={page >= events.meta.totalPages}
-                    onClick={() => setPage((p) => p + 1)}
+                    onClick={() => setPage(page + 1)}
                 >
                     next
                 </button>

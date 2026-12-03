@@ -6,7 +6,15 @@ import { KeyReveal } from "@/components/dialog/key-reveal";
 import { AdminOnly } from "./-admin";
 import shared from "./-shared.module.scss";
 
+interface AppsSearch {
+    /** App id whose access panel is open; survives reloads and links. */
+    app?: string;
+}
+
 export const Route = createFileRoute("/dashboard/apps")({
+    validateSearch: (s: Record<string, unknown>): AppsSearch => ({
+        app: typeof s.app === "string" ? s.app : undefined,
+    }),
     component: () => (
         <AdminOnly>
             <Apps />
@@ -22,18 +30,16 @@ function Apps() {
         appName: string;
         key: string;
     } | null>(null);
-    const [selected, setSelected] = useState<ZarApp | null>(null);
+    const { app: selectedId } = Route.useSearch();
+    const navigate = Route.useNavigate();
+    const selected = apps?.find((a) => a.id === selectedId) ?? null;
+    const setSelected = (app: ZarApp | null) =>
+        void navigate({ search: { app: app?.id }, replace: true });
     const { confirm, element: confirmDialog } = useConfirm();
 
     const load = useCallback(async () => {
         try {
-            const list = await api<ZarApp[]>("/apps");
-            setApps(list);
-            setSelected((current) =>
-                current
-                    ? (list.find((a) => a.id === current.id) ?? null)
-                    : null,
-            );
+            setApps(await api<ZarApp[]>("/apps"));
         } catch (err) {
             setError(
                 err instanceof ApiError ? err.message : "Failed to load apps",

@@ -4,7 +4,22 @@ import { ApiError, api, type ContactMessage, type Paginated } from "@/api";
 import { AdminOnly } from "./-admin";
 import shared from "./-shared.module.scss";
 
+interface MessagesSearch {
+    page?: number;
+    unread?: boolean;
+    /** Id of the expanded message. */
+    open?: string;
+}
+
 export const Route = createFileRoute("/dashboard/messages")({
+    validateSearch: (s: Record<string, unknown>): MessagesSearch => ({
+        page:
+            typeof s.page === "number" && s.page > 1
+                ? Math.floor(s.page)
+                : undefined,
+        unread: s.unread === true ? true : undefined,
+        open: typeof s.open === "string" ? s.open : undefined,
+    }),
     component: () => (
         <AdminOnly>
             <Messages />
@@ -13,10 +28,20 @@ export const Route = createFileRoute("/dashboard/messages")({
 });
 
 function Messages() {
-    const [page, setPage] = useState(1);
-    const [unreadOnly, setUnreadOnly] = useState(false);
+    const search = Route.useSearch();
+    const navigate = Route.useNavigate();
+    const page = search.page ?? 1;
+    const unreadOnly = search.unread ?? false;
+    const open = search.open ?? null;
+    const update = (patch: Partial<MessagesSearch>) =>
+        void navigate({
+            search: (prev) => ({ ...prev, ...patch }),
+            replace: true,
+        });
+    const setPage = (next: number) =>
+        update({ page: next > 1 ? next : undefined });
+    const setOpen = (id: string | null) => update({ open: id ?? undefined });
     const [data, setData] = useState<Paginated<ContactMessage> | null>(null);
-    const [open, setOpen] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     const load = useCallback(async () => {
@@ -75,10 +100,12 @@ function Messages() {
                     <input
                         type="checkbox"
                         checked={unreadOnly}
-                        onChange={(e) => {
-                            setPage(1);
-                            setUnreadOnly(e.target.checked);
-                        }}
+                        onChange={(e) =>
+                            update({
+                                page: undefined,
+                                unread: e.target.checked || undefined,
+                            })
+                        }
                     />{" "}
                     unread only
                 </label>
@@ -191,7 +218,7 @@ function Messages() {
                     type="button"
                     className={shared.action}
                     disabled={page <= 1}
-                    onClick={() => setPage((p) => p - 1)}
+                    onClick={() => setPage(page - 1)}
                 >
                     prev
                 </button>
@@ -202,7 +229,7 @@ function Messages() {
                     type="button"
                     className={shared.action}
                     disabled={page >= data.meta.totalPages}
-                    onClick={() => setPage((p) => p + 1)}
+                    onClick={() => setPage(page + 1)}
                 >
                     next
                 </button>
