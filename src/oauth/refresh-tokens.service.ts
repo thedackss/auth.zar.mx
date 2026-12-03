@@ -53,6 +53,8 @@ export class RefreshTokensService {
                 deviceName: props.deviceName,
                 ip: props.ip,
                 userAgent: props.userAgent,
+                // The family handed out an access token right now.
+                lastUsedAt: new Date(),
                 expiresAt: this.expiry(),
             },
         });
@@ -91,6 +93,7 @@ export class RefreshTokensService {
                     deviceName: current.deviceName,
                     ip: meta.ip ?? current.ip,
                     userAgent: meta.userAgent ?? current.userAgent,
+                    lastUsedAt: now,
                     expiresAt: this.expiry(),
                 },
             }),
