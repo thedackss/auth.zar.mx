@@ -30,6 +30,8 @@ function fakeRedis() {
             return "OK";
         },
         get: async (k: string) => store.get(k) ?? null,
+        mget: async (...keys: string[]) =>
+            keys.map((k) => store.get(k) ?? null),
         del: async (...keys: string[]) => {
             ops.push(`del ${keys.join(",")}`);
             for (const k of keys) {
@@ -42,8 +44,8 @@ function fakeRedis() {
             if (!sets.has(k)) sets.set(k, new Set());
             sets.get(k)?.add(m);
         },
-        srem: async (k: string, m: string) => {
-            sets.get(k)?.delete(m);
+        srem: async (k: string, ...ms: string[]) => {
+            for (const m of ms) sets.get(k)?.delete(m);
         },
         smembers: async (k: string) => [...(sets.get(k) ?? [])],
         expire: async (k: string, t: number) => {
@@ -140,5 +142,43 @@ describe("SessionsService", () => {
         expect(await service.find(other)).not.toBeNull();
 
         await expect(service.destroyAll("nobody")).resolves.toBeUndefined();
+    });
+
+    it("lists live sessions with their metadata, pruning lapsed ids", async () => {
+        const a = await service.create({
+            userId: "u1",
+            ip: "203.0.113.9",
+            userAgent: "Firefox",
+        });
+        const b = await service.create({ userId: "u1", via: "zar.software" });
+        // Simulate b lapsing by TTL: the key is gone, the set still has it.
+        redis.store.delete(`session:${b}`);
+
+        const list = await service.list("u1");
+        expect(list).toHaveLength(1);
+        expect(list[0]).toMatchObject({
+            ref: service.ref(a),
+            ip: "203.0.113.9",
+            userAgent: "Firefox",
+        });
+        expect(list[0].ref).not.toContain(a);
+        expect(list[0].expiresAt).toBe(list[0].lastSeenAt + 600_000);
+        expect(redis.sets.get("user-sessions:u1")?.has(b)).toBe(false);
+    });
+
+    it("destroyByRef revokes exactly the matching session", async () => {
+        const a = await service.create({ userId: "u1" });
+        const b = await service.create({ userId: "u1" });
+
+        await expect(service.destroyByRef("u1", service.ref(a))).resolves.toBe(
+            true,
+        );
+        expect(await service.find(a)).toBeNull();
+        expect(await service.find(b)).not.toBeNull();
+        await expect(service.destroyByRef("u1", "nope")).resolves.toBe(false);
+        // Refs are scoped to the user: another user's ref does not match.
+        await expect(service.destroyByRef("u2", service.ref(b))).resolves.toBe(
+            false,
+        );
     });
 });

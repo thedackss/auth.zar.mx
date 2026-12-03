@@ -1,0 +1,11 @@
+meta {
+  name: Revoke Session
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/users/{{userId}}/sessions/{{sessionRef}}
+  body: none
+  auth: none
+}

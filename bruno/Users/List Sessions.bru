@@ -1,0 +1,16 @@
+meta {
+  name: List Sessions
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/users/{{userId}}/sessions
+  body: none
+  auth: none
+}
+
+docs {
+  Admin session monitor: live browser sessions (ref, ip, user agent, via app)
+  and app sign-ins (refresh-token families) of the user.
+}

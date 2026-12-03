@@ -50,9 +50,60 @@ export interface AppSession {
     familyId: string;
     app: { id: string; name: string; url: string | null };
     deviceName: string | null;
+    ip: string | null;
+    userAgent: string | null;
     createdAt: string;
     lastUsedAt: string | null;
     expiresAt: string;
+}
+
+/** A browser session on auth.zar.mx, as the admin session monitor lists it. */
+export interface BrowserSession {
+    ref: string;
+    createdAt: number;
+    lastSeenAt: number;
+    expiresAt: number;
+    ip?: string;
+    userAgent?: string;
+    via?: string;
+    /** True when this is the session of the admin looking at the list. */
+    current: boolean;
+}
+
+export interface UserSessions {
+    sessions: BrowserSession[];
+    apps: AppSession[];
+}
+
+/** "Firefox / Linux" from a user agent string, or the raw string's head. */
+export function describeUserAgent(ua: string | null | undefined): string {
+    if (!ua) return "—";
+    const browser = /Edg\//.test(ua)
+        ? "Edge"
+        : /OPR\//.test(ua)
+          ? "Opera"
+          : /Firefox\//.test(ua)
+            ? "Firefox"
+            : /Chrome\//.test(ua)
+              ? "Chrome"
+              : /Safari\//.test(ua)
+                ? "Safari"
+                : /curl\//.test(ua)
+                  ? "curl"
+                  : null;
+    const os = /Windows/.test(ua)
+        ? "Windows"
+        : /Android/.test(ua)
+          ? "Android"
+          : /iPhone|iPad/.test(ua)
+            ? "iOS"
+            : /Mac OS X/.test(ua)
+              ? "macOS"
+              : /Linux/.test(ua)
+                ? "Linux"
+                : null;
+    if (!browser && !os) return ua.slice(0, 40);
+    return [browser, os].filter(Boolean).join(" / ");
 }
 
 export interface OauthClient {

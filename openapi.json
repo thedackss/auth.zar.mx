@@ -85,7 +85,8 @@
                 "APP_CODE_REDEEMED",
                 "APP_TOKEN_REFRESHED",
                 "APP_REFRESH_REUSE_DETECTED",
-                "APP_TOKEN_REVOKED"
+                "APP_TOKEN_REVOKED",
+                "SESSION_REVOKED"
               ]
             }
           },
@@ -165,6 +166,113 @@
         "parameters": [
           {
             "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}/sessions": {
+      "get": {
+        "operationId": "UsersController_sessionsOf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Session monitor: the user's live browser sessions (Redis) and app\nsign-ins (refresh token families). The admin's own current session is\nflagged so the UI can warn before revoking it.",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}/sessions/{ref}": {
+      "delete": {
+        "operationId": "UsersController_revokeSession",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "description": "Session ref as listed by GET /users/:id/sessions.",
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}/app-sessions/{familyId}": {
+      "delete": {
+        "operationId": "UsersController_revokeAppSession",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "familyId",
             "required": true,
             "in": "path",
             "schema": {

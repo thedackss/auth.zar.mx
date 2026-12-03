@@ -39,6 +39,8 @@ export class RefreshTokensService {
         userId: string;
         deviceName?: string;
         familyId?: string;
+        ip?: string;
+        userAgent?: string;
     }): Promise<IssuedRefreshToken> {
         const token = this.generate();
 
@@ -49,6 +51,8 @@ export class RefreshTokensService {
                 familyId: props.familyId ?? randomUUID(),
                 tokenHash: this.hash(token),
                 deviceName: props.deviceName,
+                ip: props.ip,
+                userAgent: props.userAgent,
                 expiresAt: this.expiry(),
             },
         });
@@ -66,7 +70,10 @@ export class RefreshTokensService {
     }
 
     /** Supersedes `current` with a fresh token in the same family. */
-    public async rotate(current: AppRefreshToken): Promise<IssuedRefreshToken> {
+    public async rotate(
+        current: AppRefreshToken,
+        meta: { ip?: string; userAgent?: string } = {},
+    ): Promise<IssuedRefreshToken> {
         const token = this.generate();
         const now = new Date();
 
@@ -82,6 +89,8 @@ export class RefreshTokensService {
                     familyId: current.familyId,
                     tokenHash: this.hash(token),
                     deviceName: current.deviceName,
+                    ip: meta.ip ?? current.ip,
+                    userAgent: meta.userAgent ?? current.userAgent,
                     expiresAt: this.expiry(),
                 },
             }),
@@ -129,6 +138,8 @@ export class RefreshTokensService {
             familyId: row.familyId,
             app: row.app,
             deviceName: row.deviceName,
+            ip: row.ip,
+            userAgent: row.userAgent,
             createdAt: row.createdAt,
             lastUsedAt: row.lastUsedAt,
             expiresAt: row.expiresAt,

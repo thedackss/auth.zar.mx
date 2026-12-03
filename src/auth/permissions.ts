@@ -9,6 +9,7 @@ export const PERMISSIONS = [
     "users.read",
     "users.roles.assign",
     "users.disable",
+    "users.sessions.manage",
     "settings.manage",
     "apps.manage",
     "queues.read",

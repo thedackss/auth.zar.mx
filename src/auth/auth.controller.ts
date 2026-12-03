@@ -83,7 +83,10 @@ export class AuthController {
             locale: user.locale,
         });
 
-        const sessionId = await this.sessions.create({ userId: user.id });
+        const sessionId = await this.sessions.create({
+            userId: user.id,
+            ...requestMeta(req),
+        });
         setSessionCookie(res, sessionId);
 
         await this.audit.record({
@@ -119,7 +122,10 @@ export class AuthController {
             throw error;
         }
 
-        const sessionId = await this.sessions.create({ userId: user.id });
+        const sessionId = await this.sessions.create({
+            userId: user.id,
+            ...requestMeta(req),
+        });
         setSessionCookie(res, sessionId);
 
         await this.audit.record({
@@ -305,7 +311,10 @@ export class AuthController {
         });
 
         await this.sessions.destroyAll(user.id);
-        const sessionId = await this.sessions.create({ userId: user.id });
+        const sessionId = await this.sessions.create({
+            userId: user.id,
+            ...requestMeta(req),
+        });
         setSessionCookie(res, sessionId);
 
         return {

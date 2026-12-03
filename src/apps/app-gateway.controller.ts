@@ -117,7 +117,11 @@ export class AppGatewayController {
 
         // Same as direct sign-up: the new user is signed in, so the app does
         // not have to replay the password through /sign-in.
-        const sessionId = await this.sessions.create({ userId: user.id });
+        const sessionId = await this.sessions.create({
+            userId: user.id,
+            via: app.name,
+            ...requestMeta(req),
+        });
         setSessionCookie(res, sessionId);
 
         await this.audit.record({

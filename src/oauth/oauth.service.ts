@@ -124,7 +124,10 @@ export class OauthService {
         return target.toString();
     }
 
-    public async redeemCode(dto: TokenDto) {
+    public async redeemCode(
+        dto: TokenDto,
+        meta: { ip?: string; userAgent?: string } = {},
+    ) {
         const code = dto.code ?? "";
         // GETDEL: a failed redemption still burns the code.
         const raw = await this.redis.client.getdel(this.codeKey(code));
@@ -161,6 +164,7 @@ export class OauthService {
             appId: app.id,
             userId: user.id,
             deviceName: dto.device_name,
+            ...meta,
         });
 
         return {
@@ -171,7 +175,10 @@ export class OauthService {
         };
     }
 
-    public async refresh(dto: TokenDto) {
+    public async refresh(
+        dto: TokenDto,
+        meta: { ip?: string; userAgent?: string } = {},
+    ) {
         const row = await this.refreshTokens.findByToken(
             dto.refresh_token ?? "",
         );
@@ -200,7 +207,7 @@ export class OauthService {
             );
         }
 
-        const rotated = await this.refreshTokens.rotate(row);
+        const rotated = await this.refreshTokens.rotate(row, meta);
 
         return {
             app: row.app,

@@ -75,6 +75,14 @@ NestJS 12 + Prisma 7 (Postgres, `citext`) + Redis/BullMQ. Package manager: pnpm 
   (`RefreshTokensModule`, imported by Apps/Users to avoid a cycle). Users see
   and revoke their app sign-ins on the account page (`/app/oauth/sessions`).
   No `X-App-Key` on these endpoints: PKCE replaces the client secret.
+- **Session monitor** (users tab, `users.sessions.manage`): Redis sessions
+  store ip, user agent and the creating app (`via`) at sign-in; admins list a
+  user's live browser sessions (`GET /users/:id/sessions`, each identified by
+  a sha256 `ref` of the id, never the id) and app sign-ins (refresh-token
+  families with ip/UA of the last issue or rotation), and revoke them one by
+  one (`SESSION_REVOKED` / `APP_TOKEN_REVOKED` audit rows with `actorId`).
+  Auth never sees requests made with a JWT, so "active in app X" means a
+  live refresh-token family, not recent API traffic.
 - **Contact relay** (`src/contact/`): `POST /contact` with an app key stores a
   contact-form submission (`contact_messages`) and queues an email to
   `CONTACT_TO` (fallback `ADMIN_EMAIL`) with reply-to the sender. Throttled

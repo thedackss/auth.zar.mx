@@ -96,6 +96,9 @@ model AppRefreshToken {
 
   tokenHash  String  @unique @map("token_hash")
   deviceName String? @map("device_name")
+  // Client that obtained this token (issue or rotation), for the monitor.
+  ip        String?
+  userAgent String? @map("user_agent")
 
   createdAt  DateTime  @default(now()) @map("created_at")
   lastUsedAt DateTime? @map("last_used_at")
@@ -212,6 +215,7 @@ enum AuthEventType {
   APP_TOKEN_REFRESHED
   APP_REFRESH_REUSE_DETECTED
   APP_TOKEN_REVOKED
+  SESSION_REVOKED
 
   @@map("auth_event_type")
 }

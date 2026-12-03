@@ -204,7 +204,7 @@ describe("OauthService refresh", () => {
         });
 
         expect(result.response.refreshToken).toBe("zrt_rotated");
-        expect(refreshTokens.rotate).toHaveBeenCalledWith(live);
+        expect(refreshTokens.rotate).toHaveBeenCalledWith(live, {});
     });
 
     it("detects reuse of a rotated token and revokes the family", async () => {

@@ -1,6 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { ApiError, api, type User } from "@/api";
+import {
+    ApiError,
+    api,
+    describeUserAgent,
+    type User,
+    type UserSessions,
+} from "@/api";
 import { useConfirm } from "@/components/dialog/confirm";
 import { useAuth } from "@/context/auth";
 import { AdminOnly } from "./-admin";
@@ -19,6 +25,7 @@ function Users() {
     const [users, setUsers] = useState<User[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busyId, setBusyId] = useState<string | null>(null);
+    const [inspected, setInspected] = useState<User | null>(null);
     const { confirm, element: confirmDialog } = useConfirm();
 
     const load = useCallback(async () => {
@@ -170,6 +177,26 @@ function Users() {
                                             <button
                                                 type="button"
                                                 className={shared.action}
+                                                data-active={
+                                                    inspected?.id === u.id
+                                                        ? ""
+                                                        : undefined
+                                                }
+                                                onClick={() =>
+                                                    setInspected(
+                                                        inspected?.id === u.id
+                                                            ? null
+                                                            : u,
+                                                    )
+                                                }
+                                            >
+                                                {inspected?.id === u.id
+                                                    ? "close"
+                                                    : "sessions"}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className={shared.action}
                                                 disabled={self || busy}
                                                 onClick={() => toggleRole(u)}
                                             >
@@ -202,6 +229,205 @@ function Users() {
                     </tbody>
                 </table>
             </div>
+
+            {inspected && <SessionMonitor user={inspected} />}
         </>
+    );
+}
+
+/**
+ * Admin session monitor: a user's live browser sessions (auth.zar.mx) and
+ * app sign-ins (PKCE refresh-token families), each revocable on its own.
+ */
+function SessionMonitor({ user }: { user: User }) {
+    const [data, setData] = useState<UserSessions | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const { confirm, element: confirmDialog } = useConfirm();
+
+    const load = useCallback(async () => {
+        try {
+            setData(await api<UserSessions>(`/users/${user.id}/sessions`));
+        } catch (err) {
+            setError(
+                err instanceof ApiError
+                    ? err.message
+                    : "Failed to load sessions",
+            );
+        }
+    }, [user.id]);
+
+    useEffect(() => {
+        setData(null);
+        setError(null);
+        void load();
+    }, [load]);
+
+    async function revoke(path: string, title: string, detail: string) {
+        const ok = await confirm({
+            title,
+            detail,
+            action: "revoke",
+            danger: true,
+        });
+        if (!ok) return;
+        setError(null);
+        try {
+            await api(path, { method: "DELETE" });
+            await load();
+        } catch (err) {
+            setError(err instanceof ApiError ? err.message : "Action failed");
+        }
+    }
+
+    // Compact timestamps keep the two tables inside the page width.
+    const when = (ms: number | string) =>
+        new Date(ms).toLocaleString(undefined, {
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+        });
+
+    return (
+        <section className={shared.subsection}>
+            <h2>sessions of {user.email}</h2>
+            {confirmDialog}
+            {error && <p className={shared.error}>{error}</p>}
+
+            {data === null ? (
+                <p className={shared.muted}>loading...</p>
+            ) : (
+                <>
+                    <h3 className={shared.muted}>browser sessions</h3>
+                    {data.sessions.length === 0 ? (
+                        <p className={shared.muted}>no live sessions</p>
+                    ) : (
+                        <div className={shared.wrap}>
+                            <table className={shared.table}>
+                                <thead>
+                                    <tr>
+                                        <th>client</th>
+                                        <th>ip</th>
+                                        <th>since</th>
+                                        <th>last seen</th>
+                                        <th />
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {data.sessions.map((s) => (
+                                        <tr key={s.ref}>
+                                            <td title={s.userAgent}>
+                                                {describeUserAgent(s.userAgent)}
+                                                {s.via && (
+                                                    <span
+                                                        className={shared.muted}
+                                                    >
+                                                        {" "}
+                                                        via {s.via}
+                                                    </span>
+                                                )}
+                                                {s.current && (
+                                                    <span
+                                                        className={shared.muted}
+                                                    >
+                                                        {" "}
+                                                        (this session)
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td>{s.ip ?? "—"}</td>
+                                            <td>{when(s.createdAt)}</td>
+                                            <td
+                                                title={`expires ${when(s.expiresAt)}`}
+                                            >
+                                                {when(s.lastSeenAt)}
+                                            </td>
+                                            <td>
+                                                <button
+                                                    type="button"
+                                                    className={shared.action}
+                                                    data-tone="danger"
+                                                    onClick={() =>
+                                                        revoke(
+                                                            `/users/${user.id}/sessions/${s.ref}`,
+                                                            s.current
+                                                                ? "revoke your own session?"
+                                                                : "revoke this session?",
+                                                            s.current
+                                                                ? "You will be signed out of this panel right now."
+                                                                : "That browser will have to sign in again.",
+                                                        )
+                                                    }
+                                                >
+                                                    revoke
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+
+                    <h3 className={shared.muted}>app sign-ins</h3>
+                    {data.apps.length === 0 ? (
+                        <p className={shared.muted}>no apps signed in</p>
+                    ) : (
+                        <div className={shared.wrap}>
+                            <table className={shared.table}>
+                                <thead>
+                                    <tr>
+                                        <th>app</th>
+                                        <th>device</th>
+                                        <th>client</th>
+                                        <th>ip</th>
+                                        <th>since</th>
+                                        <th>last used</th>
+                                        <th />
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {data.apps.map((a) => (
+                                        <tr key={a.familyId}>
+                                            <td>{a.app.name}</td>
+                                            <td>{a.deviceName ?? "—"}</td>
+                                            <td
+                                                title={a.userAgent ?? undefined}
+                                            >
+                                                {describeUserAgent(a.userAgent)}
+                                            </td>
+                                            <td>{a.ip ?? "—"}</td>
+                                            <td>{when(a.createdAt)}</td>
+                                            <td>
+                                                {a.lastUsedAt
+                                                    ? when(a.lastUsedAt)
+                                                    : "—"}
+                                            </td>
+                                            <td>
+                                                <button
+                                                    type="button"
+                                                    className={shared.action}
+                                                    data-tone="danger"
+                                                    onClick={() =>
+                                                        revoke(
+                                                            `/users/${user.id}/app-sessions/${a.familyId}`,
+                                                            `sign out ${a.app.name}?`,
+                                                            "The app will have to sign in again on that device.",
+                                                        )
+                                                    }
+                                                >
+                                                    revoke
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </>
+            )}
+        </section>
     );
 }

@@ -119,7 +119,7 @@ export class OauthController {
     @HttpCode(HttpStatus.OK)
     public async token(@Body() body: TokenDto, @Req() req: Request) {
         if (body.grant_type === "authorization_code") {
-            const result = await this.oauth.redeemCode(body);
+            const result = await this.oauth.redeemCode(body, requestMeta(req));
             await this.audit.record({
                 type: "APP_CODE_REDEEMED",
                 userId: result.user.id,
@@ -136,7 +136,7 @@ export class OauthController {
         }
 
         try {
-            const result = await this.oauth.refresh(body);
+            const result = await this.oauth.refresh(body, requestMeta(req));
             await this.audit.record({
                 type: "APP_TOKEN_REFRESHED",
                 userId: result.user.id,
