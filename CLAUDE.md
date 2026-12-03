@@ -2,7 +2,8 @@
 
 Reusable auth microservice for all zar.mx apps, deployed at `auth.zar.mx`
 (panel at root, API under `/api`; `/docs` and `/bullmq` stay backend).
-NestJS 11 + Prisma 7 (Postgres, `citext`) + Redis/BullMQ. Package manager: pnpm.
+NestJS 12 + Prisma 7 (Postgres, `citext`) + Redis/BullMQ. Package manager: pnpm 12
+(pinned via `packageManager` in both roots; corepack).
 
 ## Architecture decisions (settled — don't re-litigate)
 
@@ -104,6 +105,19 @@ scratch — don't reintroduce old styles or routes.
 - `pnpm openapi:export` — regenerates `openapi.json`; never edit it by hand.
   Run it after changing routes or DTOs, and keep the Bruno collection in
   `bruno/` in sync with route changes.
+
+## Toolchain notes
+
+- Nest 12 ships ESM only; this app stays CommonJS and loads it through
+  Node's `require(esm)` (Node 24). Jest needs `--experimental-vm-modules`
+  for the same, which the `test*` scripts set in `NODE_OPTIONS`. Do not
+  convert the project to ESM just for this.
+- TypeScript 6: `rootDir` is explicit (`.`, so the build stays at
+  `dist/src/main.js`) and `strictPropertyInitialization` is off because
+  DTOs are populated by class-transformer.
+- Transitive advisories are pinned with `overrides` in
+  `pnpm-workspace.yaml` (root and panel); `pnpm audit` should stay clean.
+- Prisma 8 is still a release candidate; stay on 7 until it is stable.
 
 ## Conventions
 
