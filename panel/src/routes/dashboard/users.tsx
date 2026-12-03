@@ -12,7 +12,15 @@ import { useAuth } from "@/context/auth";
 import { AdminOnly } from "./-admin";
 import shared from "./-shared.module.scss";
 
+interface UsersSearch {
+    /** User id whose session monitor is open; survives reloads and links. */
+    sessions?: string;
+}
+
 export const Route = createFileRoute("/dashboard/users")({
+    validateSearch: (s: Record<string, unknown>): UsersSearch => ({
+        sessions: typeof s.sessions === "string" ? s.sessions : undefined,
+    }),
     component: () => (
         <AdminOnly>
             <Users />
@@ -25,7 +33,14 @@ function Users() {
     const [users, setUsers] = useState<User[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busyId, setBusyId] = useState<string | null>(null);
-    const [inspected, setInspected] = useState<User | null>(null);
+    const { sessions: inspectedId } = Route.useSearch();
+    const navigate = Route.useNavigate();
+    const inspected = users?.find((u) => u.id === inspectedId) ?? null;
+    const setInspected = (u: User | null) =>
+        void navigate({
+            search: { sessions: u?.id },
+            replace: true,
+        });
     const { confirm, element: confirmDialog } = useConfirm();
 
     const load = useCallback(async () => {
