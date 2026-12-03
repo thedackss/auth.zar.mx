@@ -5,6 +5,36 @@
     --color-text: #fafafa;
     --color-muted: #525252;
     --color-accent: #f8c301;
+
+    // Native UI (scrollbars, form controls, dialogs) renders dark instead of
+    // the browser's white defaults.
+    color-scheme: dark;
+}
+
+// Thin scrollbars that follow the theme; the standard properties cover
+// Firefox and Chromium 121+, the ::-webkit rules older Chromium and Safari.
+* {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--color-text) 18%, transparent)
+        transparent;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--color-text) 18%, transparent);
+    border-radius: 4px;
+
+    &:hover {
+        background: color-mix(in oklch, var(--color-text) 30%, transparent);
+    }
 }
 
 * {
