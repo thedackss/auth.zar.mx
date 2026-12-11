@@ -2,25 +2,33 @@ import {
     Body,
     Controller,
     Delete,
+    ForbiddenException,
     Get,
     HttpCode,
+    HttpException,
     HttpStatus,
     NotFoundException,
     Param,
     Post,
     Query,
     Req,
+    Res,
 } from "@nestjs/common";
 import { ApiCookieAuth, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
-import type { Request } from "express";
+import type { Request, Response } from "express";
+import { AppsService } from "@/apps/apps.service";
 import { AuditService } from "@/audit/audit.service";
 import { requestMeta } from "@/audit/request-meta";
 import { Authenticated } from "@/auth/decorators/authenticated.decorator";
+import { EmailVerificationService } from "@/auth/email-verification.service";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { User } from "@/prisma/generated/client";
+import { setSessionCookie } from "@/sessions/session-cookie";
+import { SessionsService } from "@/sessions/sessions.service";
 import { AuthorizeCheckDto, AuthorizeDto } from "./dto/authorize.dto";
 import { SessionParamsDto } from "./dto/session-params.dto";
+import { OauthSignUpDto } from "./dto/sign-up.dto";
 import { RevokeDto, TokenDto } from "./dto/token.dto";
 import { OauthDeniedError, OauthService } from "./oauth.service";
 import { RefreshTokensService } from "./refresh-tokens.service";
@@ -38,6 +46,9 @@ export class OauthController {
         private readonly oauth: OauthService,
         private readonly refreshTokens: RefreshTokensService,
         private readonly audit: AuditService,
+        private readonly apps: AppsService,
+        private readonly verification: EmailVerificationService,
+        private readonly browserSessions: SessionsService,
     ) {}
 
     /** Is this client_id + redirect_uri pair valid? Public info for the consent screen. */
@@ -53,6 +64,86 @@ export class OauthController {
                 public: app.public,
             },
             message: "Authorization request is valid",
+        };
+    }
+
+    /**
+     * Create an account from the /authorize flow, for public apps only: the
+     * app is identified by client_id + a registered redirect_uri, so no app
+     * key is needed. Private apps hand out accounts through invites instead
+     * (the answer is the same for every email, so nothing about grants leaks).
+     * The new user is signed in, so the consent screen follows directly.
+     */
+    @Post("oauth/sign-up")
+    @Throttle({ default: { limit: 10, ttl: 60_000 } })
+    @HttpCode(HttpStatus.CREATED)
+    public async signUp(
+        @Body() body: OauthSignUpDto,
+        @Req() req: Request,
+        @Res({ passthrough: true }) res: Response,
+    ) {
+        const app = await this.oauth.checkClient(body);
+
+        if (!app.public) {
+            await this.audit.record({
+                type: "SIGN_UP_FAILURE",
+                email: body.email,
+                metadata: {
+                    appId: app.id,
+                    appName: app.name,
+                    reason: "private app",
+                },
+                ...requestMeta(req),
+            });
+            throw new ForbiddenException(
+                "This app is private: accounts are created by invitation",
+            );
+        }
+
+        let user: User;
+        try {
+            user = await this.apps.register(app, body);
+        } catch (error) {
+            await this.audit.record({
+                type: "SIGN_UP_FAILURE",
+                email: body.email,
+                metadata: {
+                    appId: app.id,
+                    appName: app.name,
+                    reason:
+                        error instanceof HttpException
+                            ? error.message
+                            : "error",
+                },
+                ...requestMeta(req),
+            });
+            throw error;
+        }
+
+        await this.verification.issue({
+            userId: user.id,
+            email: user.email,
+            locale: user.locale,
+        });
+
+        const sessionId = await this.browserSessions.create({
+            userId: user.id,
+            via: app.name,
+            ...requestMeta(req),
+        });
+        setSessionCookie(res, sessionId);
+
+        await this.audit.record({
+            type: "SIGN_UP",
+            userId: user.id,
+            email: user.email,
+            metadata: { appId: app.id, appName: app.name, via: "oauth" },
+            ...requestMeta(req),
+        });
+
+        return {
+            data: user,
+            message: `User (${user.email}) created successfully. A verification email has been sent.`,
         };
     }
 

@@ -14,6 +14,7 @@ import { Route as AuthorizeRouteImport } from './routes/authorize'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as RecoverPasswordRouteImport } from './routes/recover-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as AuthSetPasswordRouteImport } from './routes/auth/set-password'
 import { Route as AuthVerifyEmailRouteImport } from './routes/auth/verify-email'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
@@ -47,6 +48,11 @@ const RecoverPasswordRoute = RecoverPasswordRouteImport.update({
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignUpRoute = SignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthSetPasswordRoute = AuthSetPasswordRouteImport.update({
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/authorize': typeof AuthorizeRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
   '/auth/set-password': typeof AuthSetPasswordRoute
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/dashboard/account': typeof DashboardAccountRoute
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/authorize': typeof AuthorizeRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
   '/auth/set-password': typeof AuthSetPasswordRoute
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/dashboard/account': typeof DashboardAccountRoute
@@ -133,6 +141,7 @@ export interface FileRoutesById {
   '/authorize': typeof AuthorizeRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
   '/auth/set-password': typeof AuthSetPasswordRoute
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/dashboard/account': typeof DashboardAccountRoute
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | '/authorize'
     | '/recover-password'
     | '/sign-in'
+    | '/sign-up'
     | '/auth/set-password'
     | '/auth/verify-email'
     | '/dashboard/account'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/authorize'
     | '/recover-password'
     | '/sign-in'
+    | '/sign-up'
     | '/auth/set-password'
     | '/auth/verify-email'
     | '/dashboard/account'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/authorize'
     | '/recover-password'
     | '/sign-in'
+    | '/sign-up'
     | '/auth/set-password'
     | '/auth/verify-email'
     | '/dashboard/account'
@@ -199,6 +211,7 @@ export interface RootRouteChildren {
   AuthorizeRoute: typeof AuthorizeRoute
   RecoverPasswordRoute: typeof RecoverPasswordRoute
   SignInRoute: typeof SignInRoute
+  SignUpRoute: typeof SignUpRoute
   AuthSetPasswordRoute: typeof AuthSetPasswordRoute
   AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
 }
@@ -238,6 +251,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-up': {
+      id: '/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof SignUpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/set-password': {
@@ -336,6 +356,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthorizeRoute: AuthorizeRoute,
   RecoverPasswordRoute: RecoverPasswordRoute,
   SignInRoute: SignInRoute,
+  SignUpRoute: SignUpRoute,
   AuthSetPasswordRoute: AuthSetPasswordRoute,
   AuthVerifyEmailRoute: AuthVerifyEmailRoute,
 }

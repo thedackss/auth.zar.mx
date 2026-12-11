@@ -4,6 +4,7 @@ import { ApiError, api } from "@/api";
 import AuthView from "@/components/auth-view";
 import form from "@/components/auth-view/form.module.scss";
 import { useAuth } from "@/context/auth";
+import { useAuthorizeClient } from "@/hooks/authorize-client";
 import {
     redirectHost,
     useReturnTo,
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/sign-in")({
 function SignIn() {
     const { redirect } = Route.useSearch();
     const returnTo = useReturnTo(redirect);
+    const client = useAuthorizeClient(redirect);
     const { user, loading, refresh } = useAuth();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -57,6 +59,11 @@ function SignIn() {
                     <strong>{redirectHost(redirect)}</strong>
                 </p>
             )}
+            {client && (
+                <p className={form.hint}>
+                    to continue to <strong>{client.name}</strong>
+                </p>
+            )}
 
             <form className={form.form} onSubmit={onSubmit}>
                 <div className={form.field}>
@@ -93,6 +100,21 @@ function SignIn() {
             <p className={form.aside}>
                 <Link to="/recover-password">forgot password?</Link>
             </p>
+
+            {client?.public && (
+                <p className={form.aside}>
+                    new here?{" "}
+                    <Link to="/sign-up" search={{ redirect }}>
+                        create an account
+                    </Link>
+                </p>
+            )}
+            {client && !client.public && (
+                <p className={form.aside}>
+                    accounts for {client.name} are created by invitation: if you
+                    were invited, use the link in that email
+                </p>
+            )}
         </AuthView>
     );
 }

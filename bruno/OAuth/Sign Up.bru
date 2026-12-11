@@ -1,0 +1,32 @@
+meta {
+  name: Sign Up
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/app/oauth/sign-up
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "client_id": "{{appId}}",
+    "redirect_uri": "xp24://auth/callback",
+    "email": "user@example.com",
+    "password": "{{password}}",
+    "lang": "es"
+  }
+}
+
+docs {
+  Account creation from the /authorize flow, public apps only: the app is
+  identified like a PKCE request (client_id + registered redirect_uri), no
+  app key. Private apps answer 403 for every email (accounts come from
+  invites). The new user gets a session cookie, so /authorize can follow.
+}
