@@ -21,12 +21,9 @@ import { SignUpDto } from "@/auth/dto/sign-up.dto";
 import { EmailVerificationService } from "@/auth/email-verification.service";
 import { TokenService } from "@/auth/token.service";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
-import { CredentialsService } from "@/credentials/credentials.service";
 import type { App, User } from "@/prisma/generated/client";
-import { PrismaService } from "@/prisma/prisma.service";
 import { setSessionCookie } from "@/sessions/session-cookie";
 import { SessionsService } from "@/sessions/sessions.service";
-import { UsersService } from "@/users/users.service";
 import { AppsService } from "./apps.service";
 import {
     AppAuthenticated,
@@ -45,12 +42,9 @@ import { RedirectCheckDto } from "./dto/redirect-check.dto";
 export class AppGatewayController {
     constructor(
         private readonly apps: AppsService,
-        private readonly users: UsersService,
-        private readonly credentials: CredentialsService,
         private readonly verification: EmailVerificationService,
         private readonly tokens: TokenService,
         private readonly audit: AuditService,
-        private readonly prisma: PrismaService,
         private readonly sessions: SessionsService,
     ) {}
 
@@ -91,7 +85,7 @@ export class AppGatewayController {
     ) {
         let user: User;
         try {
-            user = await this.register(app, body);
+            user = await this.apps.register(app, body);
         } catch (error) {
             await this.audit.record({
                 type: "SIGN_UP_FAILURE",
@@ -136,40 +130,6 @@ export class AppGatewayController {
             data: user,
             message: `User (${user.email}) created successfully. A verification email has been sent.`,
         };
-    }
-
-    private async register(app: App, body: SignUpDto): Promise<User> {
-        if (
-            !app.public &&
-            !(await this.apps.hasEmailGrant(app.id, body.email))
-        ) {
-            throw new ForbiddenException(
-                "This app is private and that email has not been authorized to sign up",
-            );
-        }
-
-        return this.prisma.client.$transaction(async (tx) => {
-            const created = await this.users.create(
-                { email: body.email, locale: body.lang },
-                tx,
-            );
-
-            await this.credentials.passwords.create(
-                { userId: created.id, password: body.password },
-                tx,
-            );
-
-            if (!app.public) {
-                await this.apps.consumeEmailGrant(
-                    app.id,
-                    body.email,
-                    created.id,
-                    tx,
-                );
-            }
-
-            return created;
-        });
     }
 
     @Post("token")

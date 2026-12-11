@@ -363,7 +363,10 @@ function AccessPanel({
 }) {
     const [accesses, setAccesses] = useState<AppAccess[] | null>(null);
     const [email, setEmail] = useState("");
+    // "" = the admin's own locale (server default).
+    const [lang, setLang] = useState<"" | "en" | "es">("");
     const [busy, setBusy] = useState(false);
+    const [notice, setNotice] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         try {
@@ -386,10 +389,18 @@ function AccessPanel({
         setBusy(true);
 
         try {
-            await api(`/apps/${app.id}/access`, {
-                method: "POST",
-                body: JSON.stringify({ email }),
-            });
+            const granted = await api<AppAccess & { invited: boolean }>(
+                `/apps/${app.id}/access`,
+                {
+                    method: "POST",
+                    body: JSON.stringify({ email, lang: lang || undefined }),
+                },
+            );
+            setNotice(
+                granted.invited
+                    ? `invite sent to ${email}`
+                    : `access granted to ${email}`,
+            );
             setEmail("");
             await load();
             await onChanged();
@@ -397,6 +408,26 @@ function AccessPanel({
             onError(err instanceof ApiError ? err.message : "Failed to grant");
         } finally {
             setBusy(false);
+        }
+    }
+
+    async function resend(access: AppAccess) {
+        const who = access.user?.email ?? access.email;
+        try {
+            const { sent } = await api<{ sent: boolean }>(
+                `/apps/${app.id}/access/${access.id}/invite`,
+                { method: "POST", body: JSON.stringify({}) },
+            );
+            setNotice(
+                sent
+                    ? `invite sent to ${who}`
+                    : `an invite went to ${who} in the last 24h; try again later`,
+            );
+            await load();
+        } catch (err) {
+            onError(
+                err instanceof ApiError ? err.message : "Failed to send invite",
+            );
         }
     }
 
@@ -436,6 +467,11 @@ function AccessPanel({
                 )}
             </h2>
 
+            <p className={shared.muted}>
+                a new email gets an account and an invite to set a password; the
+                email names {app.name}
+            </p>
+
             <form className={shared.inlineForm} onSubmit={grant}>
                 <input
                     aria-label="email to grant"
@@ -445,10 +481,23 @@ function AccessPanel({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                 />
+                <select
+                    aria-label="invite language"
+                    value={lang}
+                    onChange={(e) =>
+                        setLang(e.target.value as "" | "en" | "es")
+                    }
+                >
+                    <option value="">invite in: mine</option>
+                    <option value="en">invite in: en</option>
+                    <option value="es">invite in: es</option>
+                </select>
                 <button className={shared.action} type="submit" disabled={busy}>
                     grant
                 </button>
             </form>
+
+            {notice && <p className={shared.muted}>{notice}</p>}
 
             {accesses === null ? (
                 <p className={shared.muted}>loading...</p>
@@ -472,15 +521,25 @@ function AccessPanel({
                                         {access.user?.email ?? access.email}
                                     </td>
                                     <td>
-                                        {access.user ? (
+                                        {access.user?.passwordSet ? (
                                             <span
                                                 className={shared.tag}
                                                 data-tone="accent"
                                             >
                                                 user
                                             </span>
+                                        ) : access.user ? (
+                                            <span
+                                                className={shared.tag}
+                                                title="account created, password not set yet"
+                                            >
+                                                invited
+                                            </span>
                                         ) : (
-                                            <span className={shared.tag}>
+                                            <span
+                                                className={shared.tag}
+                                                title="pre-authorized before invites existed; resend creates the account"
+                                            >
                                                 pending sign-up
                                             </span>
                                         )}
@@ -490,7 +549,16 @@ function AccessPanel({
                                             access.createdAt,
                                         ).toLocaleDateString()}
                                     </td>
-                                    <td>
+                                    <td className={shared.actions}>
+                                        {!access.user?.passwordSet && (
+                                            <button
+                                                type="button"
+                                                className={shared.action}
+                                                onClick={() => resend(access)}
+                                            >
+                                                resend invite
+                                            </button>
+                                        )}
                                         <button
                                             type="button"
                                             className={shared.action}

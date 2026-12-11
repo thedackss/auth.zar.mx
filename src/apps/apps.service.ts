@@ -1,9 +1,26 @@
 import { createHash, randomBytes } from "node:crypto";
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+    ForbiddenException,
+    Injectable,
+    NotFoundException,
+} from "@nestjs/common";
+import { SetPasswordService } from "@/auth/set-password.service";
+import type { Locale } from "@/common/locale";
+import { CredentialsService } from "@/credentials/credentials.service";
 import { RefreshTokensService } from "@/oauth/refresh-tokens.service";
-import type { App } from "@/prisma/generated/client";
+import type { App, User } from "@/prisma/generated/client";
 import type { PrismaTx } from "@/prisma/interfaces/transaction.interface";
 import { PrismaService } from "@/prisma/prisma.service";
+import { UsersService } from "@/users/users.service";
+
+/** Invites are re-sent at most this often per user (panel "resend invite"). */
+const INVITE_COOLDOWN_SECONDS = 60 * 60 * 24;
+
+export interface RegisterProps {
+    email: string;
+    password: string;
+    lang?: Locale;
+}
 
 // keyHash is a sha256 of the full key: keys are high-entropy random strings,
 // so a fast hash is fine (unlike passwords) and allows unique-index lookup.
@@ -30,6 +47,9 @@ export class AppsService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly refreshTokens: RefreshTokensService,
+        private readonly users: UsersService,
+        private readonly credentials: CredentialsService,
+        private readonly setPassword: SetPasswordService,
     ) {}
 
     // Never expose keyHash outside this service.
@@ -184,41 +204,155 @@ export class AppsService {
 
     // ---- access grants -------------------------------------------------
 
+    // Grant rows carry whether the user has finished setting up: an invited
+    // user exists without a password until the invite link is used.
+    private readonly accessInclude = {
+        user: {
+            select: {
+                id: true,
+                email: true,
+                authCredentials: {
+                    where: { provider: "password" },
+                    select: { id: true },
+                },
+            },
+        },
+    } as const;
+
+    private presentAccess<
+        T extends {
+            user: {
+                id: string;
+                email: string;
+                authCredentials: { id: string }[];
+            } | null;
+        },
+    >({ user, ...access }: T) {
+        return {
+            ...access,
+            user: user
+                ? {
+                      id: user.id,
+                      email: user.email,
+                      passwordSet: user.authCredentials.length > 0,
+                  }
+                : null,
+        };
+    }
+
     public async listAccess(appId: string) {
         await this.check(appId);
 
-        return this.prisma.client.appAccess.findMany({
+        const rows = await this.prisma.client.appAccess.findMany({
             where: { appId },
-            include: { user: { select: { id: true, email: true } } },
+            include: this.accessInclude,
             orderBy: { createdAt: "asc" },
         });
+
+        return rows.map((row) => this.presentAccess(row));
     }
 
     /**
-     * Grants a private app to an email. If a user with that email exists the
-     * grant binds to the user; otherwise it's a pre-authorization that lets
-     * the email sign up through the app (converted on registration).
+     * Grants an app to an email. An existing user is bound directly. A new
+     * email gets a passwordless user created on the spot, bound to the grant,
+     * and an invite to set a password (the email names the app). Returns
+     * whether an invite went out.
      */
-    public async grant(appId: string, email: string, grantedBy: string) {
-        await this.check(appId);
+    public async grant(
+        appId: string,
+        email: string,
+        grantedBy: string,
+        lang?: Locale,
+    ) {
+        const app = await this.check(appId);
         const normalized = email.trim().toLowerCase();
 
-        const user = await this.prisma.client.user.findUnique({
+        const existing = await this.prisma.client.user.findUnique({
             where: { email: normalized },
         });
 
-        return this.prisma.client.appAccess
-            .create({
-                data: user
-                    ? { appId, userId: user.id, grantedBy }
-                    : { appId, email: normalized, grantedBy },
-                include: { user: { select: { id: true, email: true } } },
+        // Create user + grant atomically; the invite goes out only once both
+        // exist, so a failed grant never leaves a stray user behind.
+        const { access, user } = await this.prisma.client
+            .$transaction(async (tx) => {
+                const user =
+                    existing ??
+                    (await this.users.create(
+                        { email: normalized, locale: lang },
+                        tx,
+                    ));
+                const access = await tx.appAccess.create({
+                    data: { appId, userId: user.id, grantedBy },
+                    include: this.accessInclude,
+                });
+                return { access, user };
             })
             .catch(
                 this.prisma.catchKnownErrors({
                     P2002: "That email already has access to this app",
                 }),
             );
+
+        // Also invites an existing user who never set a password (e.g. one
+        // created by hand), since they cannot sign in otherwise.
+        const invited = access.user?.authCredentials.length
+            ? false
+            : await this.sendInvite(app, user);
+
+        return { ...this.presentAccess(access), invited };
+    }
+
+    private async sendInvite(app: App, user: User): Promise<boolean> {
+        return this.setPassword.issueOncePer(
+            {
+                userId: user.id,
+                email: user.email,
+                locale: user.locale,
+                app: { id: app.id, name: app.name, url: app.url },
+            },
+            "invite",
+            INVITE_COOLDOWN_SECONDS,
+        );
+    }
+
+    /**
+     * Re-sends the invite for a grant whose user has no password yet. A legacy
+     * email-only grant gets its user created and bound first. Returns the
+     * user and whether an email was sent (false inside the cooldown).
+     */
+    public async invite(appId: string, accessId: string, lang?: Locale) {
+        const app = await this.check(appId);
+        const access = await this.prisma.client.appAccess.findUnique({
+            where: { id: accessId },
+            include: this.accessInclude,
+        });
+        if (!access || access.appId !== appId)
+            throw new NotFoundException("Access grant not found");
+
+        if (access.user?.authCredentials.length)
+            throw new ForbiddenException(
+                "That user already has a password; they can sign in or use forgot password",
+            );
+
+        let user: User;
+        if (access.user) {
+            user = (await this.users.find({ id: access.user.id })) as User;
+        } else if (access.email) {
+            const email = access.email;
+            user = await this.prisma.client.$transaction(async (tx) => {
+                const created = await this.users.create(
+                    { email, locale: lang },
+                    tx,
+                );
+                await this.consumeEmailGrant(appId, email, created.id, tx);
+                return created;
+            });
+        } else {
+            throw new NotFoundException("Access grant has no user or email");
+        }
+
+        const sent = await this.sendInvite(app, user);
+        return { user, sent };
     }
 
     public async revokeAccess(appId: string, accessId: string) {
@@ -257,6 +391,42 @@ export class AppsService {
         });
 
         return access !== null;
+    }
+
+    /**
+     * Creates a user through an app: public apps register anyone, private
+     * apps only emails that were pre-authorized before invites existed
+     * (new grants create the user up front, see grant()).
+     */
+    public async register(app: App, body: RegisterProps): Promise<User> {
+        if (!app.public && !(await this.hasEmailGrant(app.id, body.email))) {
+            throw new ForbiddenException(
+                "This app is private and that email has not been authorized to sign up",
+            );
+        }
+
+        return this.prisma.client.$transaction(async (tx) => {
+            const created = await this.users.create(
+                { email: body.email, locale: body.lang },
+                tx,
+            );
+
+            await this.credentials.passwords.create(
+                { userId: created.id, password: body.password },
+                tx,
+            );
+
+            if (!app.public) {
+                await this.consumeEmailGrant(
+                    app.id,
+                    body.email,
+                    created.id,
+                    tx,
+                );
+            }
+
+            return created;
+        });
     }
 
     /** Converts an email pre-authorization into a user grant on sign-up. */

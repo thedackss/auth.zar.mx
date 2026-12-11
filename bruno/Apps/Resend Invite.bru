@@ -1,0 +1,27 @@
+meta {
+  name: Resend Invite
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/apps/{{appId}}/access/{{accessId}}/invite
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "lang": "es"
+  }
+}
+
+docs {
+  Re-sends the set-password invite for a grant whose user has no password yet
+  (at most once per 24h per user). A legacy email-only grant gets its user
+  created and bound first. lang only matters in that legacy case.
+}

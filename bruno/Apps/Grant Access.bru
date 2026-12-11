@@ -16,6 +16,13 @@ headers {
 
 body:json {
   {
-    "email": "user@example.com"
+    "email": "user@example.com",
+    "lang": "es"
   }
+}
+
+docs {
+  An existing user is bound directly. A new email gets a passwordless user
+  created and an invite to set a password, in lang (default: the admin's
+  locale); the email names the app. Response carries invited: true/false.
 }

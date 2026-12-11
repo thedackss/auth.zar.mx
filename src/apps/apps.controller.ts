@@ -16,12 +16,13 @@ import { AuditService } from "@/audit/audit.service";
 import { requestMeta } from "@/audit/request-meta";
 import { RequirePermissions } from "@/auth/decorators/require-permissions.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
+import { asLocale } from "@/common/locale";
 import type { User } from "@/prisma/generated/client";
 import { AppsService } from "./apps.service";
 import { AccessParamsDto } from "./dto/access-params.dto";
 import { CreateAppDto } from "./dto/create-app.dto";
 import { FindOneAppDto } from "./dto/find-one-app.dto";
-import { GrantAccessDto } from "./dto/grant-access.dto";
+import { GrantAccessDto, InviteDto } from "./dto/grant-access.dto";
 import { UpdateAppDto } from "./dto/update-app.dto";
 
 @ApiTags("apps")
@@ -170,22 +171,62 @@ export class AppsController {
         @CurrentUser() admin: User,
         @Req() req: Request,
     ) {
-        const data = await this.apps.grant(id, body.email, admin.id);
+        const data = await this.apps.grant(
+            id,
+            body.email,
+            admin.id,
+            body.lang ?? asLocale(admin.locale),
+        );
 
         await this.audit.record({
             type: "APP_ACCESS_GRANTED",
             userId: data.userId ?? undefined,
             actorId: admin.id,
             email: body.email,
-            metadata: { appId: id },
+            metadata: { appId: id, invited: data.invited },
             ...requestMeta(req),
         });
 
         return {
             data,
-            message: data.userId
-                ? `Access granted to existing user ${body.email}`
-                : `Access pre-authorized for ${body.email}: they can now sign up through this app`,
+            message: data.invited
+                ? `Access granted and an invite sent to ${body.email}`
+                : `Access granted to ${body.email}`,
+        };
+    }
+
+    /** Re-sends the set-password invite for a grant whose user has no password yet. */
+    @Post(":id/access/:accessId/invite")
+    @RequirePermissions("apps.manage")
+    @HttpCode(HttpStatus.OK)
+    public async invite(
+        @Param() { id, accessId }: AccessParamsDto,
+        @Body() body: InviteDto,
+        @CurrentUser() admin: User,
+        @Req() req: Request,
+    ) {
+        const { user, sent } = await this.apps.invite(
+            id,
+            accessId,
+            body.lang ?? asLocale(admin.locale),
+        );
+
+        if (sent) {
+            await this.audit.record({
+                type: "APP_INVITE_SENT",
+                userId: user.id,
+                actorId: admin.id,
+                email: user.email,
+                metadata: { appId: id },
+                ...requestMeta(req),
+            });
+        }
+
+        return {
+            data: { sent },
+            message: sent
+                ? `Invite sent to ${user.email}`
+                : `An invite was already sent to ${user.email} recently; try again later`,
         };
     }
 

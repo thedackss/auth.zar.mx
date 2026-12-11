@@ -23,17 +23,13 @@ describe("AppGatewayController.token", () => {
     const apps = { hasAccess: jest.fn() };
     const tokens = { sign: jest.fn(() => ({ accessToken: "jwt" })) };
     const audit = { record: jest.fn() };
-    const prisma = { client: { $transaction: jest.fn() } };
     const sessions = { create: jest.fn() };
 
     const controller = new AppGatewayController(
         apps as never,
         {} as never,
-        {} as never,
-        {} as never,
         tokens as never,
         audit as never,
-        prisma as never,
         sessions as never,
     );
 
@@ -85,29 +81,29 @@ describe("AppGatewayController.token", () => {
 });
 
 describe("AppGatewayController.signUp", () => {
-    const apps = { hasEmailGrant: jest.fn() };
+    const apps = {
+        register: jest.fn(async () => {
+            throw new ForbiddenException(
+                "This app is private and that email has not been authorized to sign up",
+            );
+        }),
+    };
     const audit = { record: jest.fn() };
     const verification = { issue: jest.fn() };
-    const prisma = { client: { $transaction: jest.fn() } };
     const sessions = { create: jest.fn() };
     const res = { cookie: jest.fn() } as never;
 
     const controller = new AppGatewayController(
         apps as never,
-        {} as never,
-        {} as never,
         verification as never,
         {} as never,
         audit as never,
-        prisma as never,
         sessions as never,
     );
 
     beforeEach(() => jest.clearAllMocks());
 
     it("audits a refused private sign-up with the reason", async () => {
-        apps.hasEmailGrant.mockResolvedValue(false);
-
         await expect(
             controller.signUp(
                 app(),
@@ -117,7 +113,6 @@ describe("AppGatewayController.signUp", () => {
             ),
         ).rejects.toBeInstanceOf(ForbiddenException);
 
-        expect(prisma.client.$transaction).not.toHaveBeenCalled();
         expect(verification.issue).not.toHaveBeenCalled();
         expect(sessions.create).not.toHaveBeenCalled();
         expect(audit.record).toHaveBeenCalledWith(
@@ -139,9 +134,6 @@ describe("AppGatewayController.redirectCheck", () => {
     };
     const controller = new AppGatewayController(
         apps as never,
-        {} as never,
-        {} as never,
-        {} as never,
         {} as never,
         {} as never,
         {} as never,

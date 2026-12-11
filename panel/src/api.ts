@@ -28,10 +28,12 @@ export interface AppAccess {
     id: string;
     appId: string;
     userId: string | null;
+    /** Only on legacy grants made before invites created the user up front. */
     email: string | null;
     grantedBy: string | null;
     createdAt: string;
-    user: { id: string; email: string } | null;
+    /** passwordSet false = invited, has not used the set-password link yet. */
+    user: { id: string; email: string; passwordSet: boolean } | null;
 }
 
 export interface AuthEvent {
