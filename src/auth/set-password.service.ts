@@ -4,9 +4,27 @@ import { asLocale, type Locale } from "@/common/locale";
 import { CredentialsService } from "@/credentials/credentials.service";
 import { EmailService } from "@/email/email.service";
 import { env } from "@/env";
+import { PrismaService } from "@/prisma/prisma.service";
 import { RedisService } from "@/redis/redis.service";
 import { UsersService } from "@/users/users.service";
 import { VerificationInput } from "./interfaces/verification-input.interface";
+
+/** App an invite was sent on behalf of; named in the email and offered after the password is set. */
+export interface InviteApp {
+    id: string;
+    name: string;
+    url: string | null;
+}
+
+export interface SetPasswordInput extends VerificationInput {
+    app?: InviteApp;
+}
+
+/** Stored under the token in Redis. Legacy values are the bare user id. */
+interface TokenPayload {
+    userId: string;
+    appId?: string;
+}
 
 const SET_PASSWORD_TTL_SECONDS = 60 * 60 * 24; // 24 hours
 
@@ -19,6 +37,12 @@ const TEMPLATES: Record<
         expires: string;
         invite: { subject: string; intro: string; ignore: string };
         reset: { subject: string; intro: string; ignore: string };
+        /** Invite sent because an admin granted an app to a new email. */
+        appInvite: {
+            subject: (app: string) => string;
+            intro: (app: string) => string;
+            after: (app: string, url: string) => string;
+        };
     }
 > = {
     en: {
@@ -36,6 +60,13 @@ const TEMPLATES: Record<
             intro: "We received a request to reset your Zar password.",
             ignore: "If you did not request this change, you can ignore this message; your current password will keep working.",
         },
+        appInvite: {
+            subject: (app) => `You have been given access to ${app}`,
+            intro: (app) =>
+                `You have been given access to ${app}, which signs in with a Zar account. Set a password to activate yours.`,
+            after: (app, url) =>
+                `Once your password is set, open ${app} at ${url} and sign in with this email.`,
+        },
     },
     es: {
         action: "Establece tu contraseña haciendo clic en el siguiente enlace:",
@@ -52,6 +83,13 @@ const TEMPLATES: Record<
             intro: "Recibimos una solicitud para restablecer tu contraseña de Zar.",
             ignore: "Si no solicitaste este cambio, puedes ignorar este mensaje; tu contraseña actual seguirá funcionando.",
         },
+        appInvite: {
+            subject: (app) => `Te dieron acceso a ${app}`,
+            intro: (app) =>
+                `Te dieron acceso a ${app}, que inicia sesión con una cuenta de Zar. Establece una contraseña para activar la tuya.`,
+            after: (app, url) =>
+                `Cuando tu contraseña esté lista, abre ${app} en ${url} e inicia sesión con este correo.`,
+        },
     },
 };
 
@@ -62,6 +100,7 @@ export class SetPasswordService {
         private readonly email: EmailService,
         private readonly users: UsersService,
         private readonly credentials: CredentialsService,
+        private readonly prisma: PrismaService,
     ) {}
 
     private tokenKey(token: string): string {
@@ -72,47 +111,69 @@ export class SetPasswordService {
         return randomBytes(32).toString("base64url");
     }
 
-    private template(kind: "invite" | "reset", locale: Locale) {
+    private template(
+        kind: "invite" | "reset",
+        locale: Locale,
+        app?: InviteApp,
+    ) {
         const t = TEMPLATES[locale][kind];
         const common = TEMPLATES[locale];
 
+        // An app invite reuses the invite template with the app named in the
+        // subject and intro, plus a pointer to the app once the password is set.
+        const subject =
+            kind === "invite" && app
+                ? common.appInvite.subject(app.name)
+                : t.subject;
+        const intro =
+            kind === "invite" && app
+                ? common.appInvite.intro(app.name)
+                : t.intro;
+        const after =
+            kind === "invite" && app?.url
+                ? common.appInvite.after(app.name, app.url)
+                : null;
+
         function html(url: string) {
             return `
-            <p>${t.intro}</p>
+            <p>${escapeHtml(intro)}</p>
             <p>${common.action}</p>
             <p><a href="${url}">${common.link}</a></p>
+            ${after ? `<p>${escapeHtml(after)}</p>` : ""}
             <p>${common.expires} ${t.ignore}</p>
             `.trim();
         }
 
         function text(url: string) {
-            return `
-            ${t.intro}
-
-            ${common.actionText}
-            ${url}
-
-            ${common.expires} ${t.ignore}
-            `.trim();
+            return [
+                intro,
+                "",
+                common.actionText,
+                url,
+                ...(after ? ["", after] : []),
+                "",
+                `${common.expires} ${t.ignore}`,
+            ].join("\n");
         }
 
-        return { subject: t.subject, html, text };
+        return { subject, html, text };
     }
 
     public async issue(
-        { userId, email, locale }: VerificationInput,
+        { userId, email, locale, app }: SetPasswordInput,
         kind: "invite" | "reset" = "invite",
     ): Promise<void> {
         const token = this.generateToken();
+        const payload: TokenPayload = { userId, appId: app?.id };
 
         await this.redis.client.setex(
             this.tokenKey(token),
             SET_PASSWORD_TTL_SECONDS,
-            userId,
+            JSON.stringify(payload),
         );
 
         const url = `${env.APP_URL}/auth/set-password?token=${token}`;
-        const template = this.template(kind, asLocale(locale));
+        const template = this.template(kind, asLocale(locale), app);
 
         await this.email.send({
             to: email,
@@ -128,7 +189,7 @@ export class SetPasswordService {
      * double-send. Returns whether an email was actually sent.
      */
     public async issueOncePer(
-        input: VerificationInput,
+        input: SetPasswordInput,
         kind: "invite" | "reset",
         cooldownSeconds: number,
     ): Promise<boolean> {
@@ -147,22 +208,60 @@ export class SetPasswordService {
         return true;
     }
 
+    private parsePayload(raw: string): TokenPayload {
+        try {
+            const parsed = JSON.parse(raw) as unknown;
+            if (
+                parsed &&
+                typeof parsed === "object" &&
+                typeof (parsed as TokenPayload).userId === "string"
+            )
+                return parsed as TokenPayload;
+        } catch {
+            // Legacy token issued before payloads were JSON: a bare user id.
+        }
+        return { userId: raw };
+    }
+
+    /**
+     * Sets the password and marks the email verified. When the link came from
+     * an app invite, returns the app too so the panel can offer a way in.
+     */
     public async setPassword(token: string, password: string) {
         // GETDEL guarantees the token is single-use even under concurrent hits.
-        const userId = await this.redis.client.getdel(this.tokenKey(token));
+        const raw = await this.redis.client.getdel(this.tokenKey(token));
 
-        if (!userId)
+        if (!raw)
             throw new BadRequestException(
                 "The set-password link is invalid or has expired",
             );
+
+        const { userId, appId } = this.parsePayload(raw);
 
         // set (upsert), not create: the same flow serves first-time invites
         // and password resets for users who already have a password.
         await this.credentials.passwords.set({ userId, password });
 
-        return this.users.update({
+        const user = await this.users.update({
             id: userId,
             data: { emailVerifiedAt: new Date() },
         });
+
+        const app = appId
+            ? await this.prisma.client.app.findFirst({
+                  where: { id: appId, revokedAt: null },
+                  select: { id: true, name: true, url: true },
+              })
+            : null;
+
+        return { user, app };
     }
+}
+
+function escapeHtml(value: string): string {
+    return value
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
 }

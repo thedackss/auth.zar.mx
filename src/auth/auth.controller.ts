@@ -228,7 +228,7 @@ export class AuthController {
         @Body() body: SetPasswordDto,
         @Req() req: Request,
     ) {
-        const user = await this.setPasswordService.setPassword(
+        const { user, app } = await this.setPasswordService.setPassword(
             body.token,
             body.password,
         );
@@ -241,10 +241,13 @@ export class AuthController {
             type: "PASSWORD_SET",
             userId: user.id,
             email: user.email,
+            metadata: app ? { appId: app.id, appName: app.name } : undefined,
             ...requestMeta(req),
         });
         return {
-            data: user,
+            // app: set when the link came from an app invite, so the panel
+            // can point the new user at the app instead of the dashboard.
+            data: { ...user, app },
             message:
                 "Password set successfully. All existing sessions were signed out.",
         };

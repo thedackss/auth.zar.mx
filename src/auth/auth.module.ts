@@ -20,6 +20,6 @@ import { TokenService } from "./token.service";
         TokenService,
     ],
     imports: [UsersModule, CredentialsModule, SessionsModule, SettingsModule],
-    exports: [TokenService, EmailVerificationService],
+    exports: [TokenService, EmailVerificationService, SetPasswordService],
 })
 export class AuthModule {}

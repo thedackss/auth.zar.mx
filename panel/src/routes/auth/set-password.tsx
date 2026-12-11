@@ -22,7 +22,10 @@ function SetPassword() {
     const [confirm, setConfirm] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
-    const [done, setDone] = useState(false);
+    // Set when the link came from an app invite: offer the app, not the panel.
+    const [done, setDone] = useState<null | {
+        app: { name: string; url: string | null } | null;
+    }>(null);
 
     async function onSubmit(e: FormEvent) {
         e.preventDefault();
@@ -36,11 +39,13 @@ function SetPassword() {
         setError(null);
 
         try {
-            await api("/set-password", {
+            const result = await api<{
+                app: { name: string; url: string | null } | null;
+            }>("/set-password", {
                 method: "POST",
                 body: JSON.stringify({ token, password }),
             });
-            setDone(true);
+            setDone({ app: result.app });
         } catch (err) {
             setError(
                 err instanceof ApiError ? err.message : "Something went wrong",
@@ -64,11 +69,21 @@ function SetPassword() {
     }
 
     if (done) {
+        const { app } = done;
         return (
             <AuthView title="set password">
-                <p className={form.note}>Password set. You can sign in now.</p>
+                <p className={form.note}>
+                    Password set.{" "}
+                    {app
+                        ? `You can sign in to ${app.name} now with this email.`
+                        : "You can sign in now."}
+                </p>
                 <p className={form.aside}>
-                    <Link to="/sign-in">sign in</Link>
+                    {app?.url ? (
+                        <a href={app.url}>open {app.name}</a>
+                    ) : (
+                        <Link to="/sign-in">sign in</Link>
+                    )}
                 </p>
             </AuthView>
         );
