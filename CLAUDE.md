@@ -17,12 +17,28 @@ NestJS 12 + Prisma 7 (Postgres, `citext`) + Redis/BullMQ. Package manager: pnpm 
 - **App registry & per-app access**: downstream apps register in the `apps`
   table and authenticate server-to-server with an `X-App-Key` (sha256 hash
   stored). Public apps accept any zar user; private apps require an
-  `AppAccess` grant (existing user, or a pre-authorized email that converts
-  to a user grant when that email signs up through the app —
-  `POST /app/sign-up`). One central account works across all zar apps; each
+  `AppAccess` grant. One central account works across all zar apps; each
   app keeps its own per-user data keyed by the JWT `sub`. Private apps also
   require a verified email before `POST /app/token` succeeds, because grants
   are keyed by email.
+- **Invites** (issue #6): granting an email that has no account creates a
+  passwordless user bound to the grant and emails a set-password invite
+  that names the app (`SetPasswordService` "invite" with `app`, cooldown
+  24h per user; `GrantAccessDto.lang` picks the language, default the
+  admin's locale). The set-password token carries the app id, so
+  `POST /set-password` answers with `app` and the panel offers "open
+  <app>" instead of the dashboard. `POST /apps/:id/access/:accessId/invite`
+  re-sends (`APP_INVITE_SENT`), refused once a password exists; grants
+  list `user.passwordSet` so the panel shows "invited". Legacy email-only
+  grants (made before this) still convert on `POST /app/sign-up`, and
+  "resend invite" creates their user on the spot.
+- **Sign-up from /authorize**: `POST /app/oauth/sign-up` creates an account
+  for a *public* app identified like a PKCE request (client_id + registered
+  redirect_uri, no app key), signs the user in and sends the verification
+  email; the panel `/sign-up` route is reachable only through the sign-in
+  page's "create an account" link, shown when the pending redirect is a
+  public client. Private apps get the same 403 for every email (accounts
+  come from invites), so nothing about grants leaks.
 - **App backends proxy for their visitors**: the session cookie is host-only,
   so an app's server calls `/sign-in`, `/app/sign-up` (which also returns a
   session) and `/app/token` on the visitor's behalf. On any request carrying

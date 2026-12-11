@@ -78,6 +78,7 @@
                 "APP_REVOKED",
                 "APP_ACCESS_GRANTED",
                 "APP_ACCESS_REVOKED",
+                "APP_INVITE_SENT",
                 "APP_TOKEN_DENIED",
                 "APP_TOKEN_ISSUED",
                 "APP_AUTHORIZE",
@@ -838,6 +839,50 @@
         ]
       }
     },
+    "/api/apps/{id}/access/{accessId}/invite": {
+      "post": {
+        "operationId": "AppsController_invite",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "accessId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Re-sends the set-password invite for a grant whose user has no password yet.",
+        "tags": [
+          "apps"
+        ]
+      }
+    },
     "/api/apps/{id}/access/{accessId}": {
       "delete": {
         "operationId": "AppsController_revokeAccess",
@@ -1152,6 +1197,31 @@
           }
         },
         "summary": "Is this client_id + redirect_uri pair valid? Public info for the consent screen.",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/api/app/oauth/sign-up": {
+      "post": {
+        "operationId": "OauthController_signUp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OauthSignUpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Create an account from the /authorize flow, for public apps only: the\napp is identified by client_id + a registered redirect_uri, so no app\nkey is needed. Private apps hand out accounts through invites instead\n(the answer is the same for every email, so nothing about grants leaks).\nThe new user is signed in, so the consent screen follows directly.",
         "tags": [
           "oauth"
         ]
@@ -1567,15 +1637,37 @@
         "properties": {
           "email": {
             "type": "string",
-            "description": "Email to grant. Binds to the existing user with that email, or\npre-authorizes the email to sign up through this app.",
+            "description": "Email to grant. Binds to the existing user with that email; otherwise a\npasswordless user is created and emailed an invite to set a password.",
             "example": "user@example.com",
             "maxLength": 254,
             "format": "email"
+          },
+          "lang": {
+            "type": "string",
+            "description": "Language of the invite email and of the new account's future emails.\nDefaults to the admin's own locale.",
+            "example": "es",
+            "enum": [
+              "en",
+              "es"
+            ]
           }
         },
         "required": [
           "email"
         ]
+      },
+      "InviteDto": {
+        "type": "object",
+        "properties": {
+          "lang": {
+            "type": "string",
+            "description": "Language for the account when the grant has no user yet (legacy email grants).",
+            "enum": [
+              "en",
+              "es"
+            ]
+          }
+        }
       },
       "SendMessageDto": {
         "type": "object",
@@ -1627,6 +1719,49 @@
           "name",
           "email",
           "message"
+        ]
+      },
+      "OauthSignUpDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email address for the new account. Normalized to lowercase.",
+            "example": "user@domain.tld",
+            "maxLength": 254,
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "description": "Account password. Must be strong: mix of upper/lowercase, number, and symbol.",
+            "example": "{{password}}",
+            "maxLength": 128
+          },
+          "lang": {
+            "type": "string",
+            "description": "Language for the account's emails (\"en\" default). Consumer apps pass\nthe language of the page the user signed up from.",
+            "example": "es",
+            "enum": [
+              "en",
+              "es"
+            ]
+          },
+          "client_id": {
+            "type": "string",
+            "example": "01900000-0000-7000-8000-000000000001",
+            "maxLength": 64
+          },
+          "redirect_uri": {
+            "type": "string",
+            "description": "Must exactly match one of the app's registered redirect URIs.",
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "client_id",
+          "redirect_uri"
         ]
       },
       "AuthorizeDto": {
