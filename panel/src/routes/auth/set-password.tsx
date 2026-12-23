@@ -2,7 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { ApiError, api } from "@/api";
 import AuthView from "@/components/auth-view";
-import form from "@/components/auth-view/form.module.scss";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field } from "@/components/xp/field";
 
 // This path is baked into the set-password links the API emails out.
 export const Route = createFileRoute("/auth/set-password")({
@@ -56,13 +58,21 @@ function SetPassword() {
 
     if (!token) {
         return (
-            <AuthView title="set password">
-                <p className={form.error}>
+            <AuthView
+                title="set password"
+                path="set-password"
+                footer={
+                    <Link
+                        to="/recover-password"
+                        className="underline decoration-border underline-offset-4 hover:text-foreground"
+                    >
+                        recover password
+                    </Link>
+                }
+            >
+                <p className="rounded-sm border border-danger/50 bg-danger/10 px-3 py-2 text-xs text-danger">
                     This link is missing its token. Open the link from your
                     email again, or request a new one.
-                </p>
-                <p className={form.aside}>
-                    <Link to="/recover-password">recover password</Link>
                 </p>
             </AuthView>
         );
@@ -71,56 +81,64 @@ function SetPassword() {
     if (done) {
         const { app } = done;
         return (
-            <AuthView title="set password">
-                <p className={form.note}>
+            <AuthView title="set password" path="set-password">
+                <p className="rounded-sm border border-ok/50 bg-ok/10 px-3 py-2 text-xs text-ok">
                     Password set.{" "}
                     {app
                         ? `You can sign in to ${app.name} now with this email.`
                         : "You can sign in now."}
                 </p>
-                <p className={form.aside}>
-                    {app?.url ? (
+                {app?.url ? (
+                    <Button asChild className="w-full">
                         <a href={app.url}>open {app.name}</a>
-                    ) : (
+                    </Button>
+                ) : (
+                    <Button asChild className="w-full">
                         <Link to="/sign-in">sign in</Link>
-                    )}
-                </p>
+                    </Button>
+                )}
             </AuthView>
         );
     }
 
     return (
-        <AuthView title="set password">
-            <form className={form.form} onSubmit={onSubmit}>
-                <div className={form.field}>
-                    <label htmlFor="password">new password</label>
-                    <input
-                        id="password"
-                        type="password"
-                        autoComplete="new-password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                    />
-                </div>
+        <AuthView title="set password" path="set-password">
+            <form className="grid gap-3.5" onSubmit={onSubmit}>
+                <Field label="new password">
+                    {(id) => (
+                        <Input
+                            id={id}
+                            type="password"
+                            autoComplete="new-password"
+                            required
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                        />
+                    )}
+                </Field>
 
-                <div className={form.field}>
-                    <label htmlFor="confirm">confirm password</label>
-                    <input
-                        id="confirm"
-                        type="password"
-                        autoComplete="new-password"
-                        required
-                        value={confirm}
-                        onChange={(e) => setConfirm(e.target.value)}
-                    />
-                </div>
+                <Field label="confirm password">
+                    {(id) => (
+                        <Input
+                            id={id}
+                            type="password"
+                            autoComplete="new-password"
+                            required
+                            value={confirm}
+                            onChange={(e) => setConfirm(e.target.value)}
+                        />
+                    )}
+                </Field>
 
-                {error && <p className={form.error}>{error}</p>}
+                {error && (
+                    <p className="rounded-sm border border-danger/50 bg-danger/10 px-3 py-2 text-xs text-danger">
+                        {error}
+                    </p>
+                )}
 
-                <button className={form.submit} type="submit" disabled={busy}>
+                <Button type="submit" disabled={busy} className="w-full">
                     {busy ? "saving..." : "set password"}
-                </button>
+                </Button>
             </form>
         </AuthView>
     );

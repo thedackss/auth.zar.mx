@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "@/api";
 import AuthView from "@/components/auth-view";
-import form from "@/components/auth-view/form.module.scss";
+import { Button } from "@/components/ui/button";
 
 // This path is baked into the verification links the API emails out.
 export const Route = createFileRoute("/auth/verify-email")({
@@ -46,22 +46,26 @@ function VerifyEmail() {
     }, [token]);
 
     return (
-        <AuthView title="verify email">
+        <AuthView title="verify email" path="verify-email">
             {status.state === "verifying" && (
-                <p className={form.note}>verifying...</p>
+                <p className="text-xs text-muted-foreground">verifying...</p>
             )}
 
             {status.state === "done" && (
                 <>
-                    <p className={form.note}>Email verified.</p>
-                    <p className={form.aside}>
-                        <Link to="/sign-in">sign in</Link>
+                    <p className="rounded-sm border border-ok/50 bg-ok/10 px-3 py-2 text-xs text-ok">
+                        Email verified.
                     </p>
+                    <Button asChild className="w-full">
+                        <Link to="/sign-in">sign in</Link>
+                    </Button>
                 </>
             )}
 
             {status.state === "error" && (
-                <p className={form.error}>{status.message}</p>
+                <p className="rounded-sm border border-danger/50 bg-danger/10 px-3 py-2 text-xs text-danger">
+                    {status.message}
+                </p>
             )}
         </AuthView>
     );

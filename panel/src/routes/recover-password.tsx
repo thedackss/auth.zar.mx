@@ -1,8 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { ApiError, api } from "@/api";
 import AuthView from "@/components/auth-view";
-import form from "@/components/auth-view/form.module.scss";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field } from "@/components/xp/field";
 
 export const Route = createFileRoute("/recover-password")({
     component: RecoverPassword,
@@ -34,35 +36,47 @@ function RecoverPassword() {
     }
 
     return (
-        <AuthView title="recover password">
+        <AuthView
+            title="recover password"
+            path="recover"
+            footer={
+                <Link
+                    to="/sign-in"
+                    className="underline decoration-border underline-offset-4 hover:text-foreground"
+                >
+                    back to sign in
+                </Link>
+            }
+        >
             {sent ? (
-                <p className={form.note}>
+                <p className="rounded-sm border border-ok/50 bg-ok/10 px-3 py-2 text-xs text-ok">
                     If an account exists for {email}, a recovery link is on its
                     way. Check your inbox.
                 </p>
             ) : (
-                <form className={form.form} onSubmit={onSubmit}>
-                    <div className={form.field}>
-                        <label htmlFor="email">email</label>
-                        <input
-                            id="email"
-                            type="email"
-                            autoComplete="email"
-                            required
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                        />
-                    </div>
+                <form className="grid gap-3.5" onSubmit={onSubmit}>
+                    <Field label="email">
+                        {(id) => (
+                            <Input
+                                id={id}
+                                type="email"
+                                autoComplete="email"
+                                required
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                            />
+                        )}
+                    </Field>
 
-                    {error && <p className={form.error}>{error}</p>}
+                    {error && (
+                        <p className="rounded-sm border border-danger/50 bg-danger/10 px-3 py-2 text-xs text-danger">
+                            {error}
+                        </p>
+                    )}
 
-                    <button
-                        className={form.submit}
-                        type="submit"
-                        disabled={busy}
-                    >
+                    <Button type="submit" disabled={busy} className="w-full">
                         {busy ? "sending..." : "send recovery link"}
-                    </button>
+                    </Button>
                 </form>
             )}
         </AuthView>

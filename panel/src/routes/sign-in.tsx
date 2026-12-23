@@ -2,7 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
 import { ApiError, api } from "@/api";
 import AuthView from "@/components/auth-view";
-import form from "@/components/auth-view/form.module.scss";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field } from "@/components/xp/field";
 import { useAuth } from "@/context/auth";
 import { useAuthorizeClient } from "@/hooks/authorize-client";
 import {
@@ -51,70 +53,98 @@ function SignIn() {
         }
     }
 
+    const host = redirectHost(redirect);
+
     return (
-        <AuthView title="sign in">
-            {redirectHost(redirect) && (
-                <p className={form.hint}>
+        <AuthView
+            title="sign in"
+            path="sign-in"
+            footer={
+                <>
+                    <p>
+                        <Link
+                            to="/recover-password"
+                            className="underline decoration-border underline-offset-4 transition-colors hover:text-foreground"
+                        >
+                            forgot password?
+                        </Link>
+                    </p>
+                    {client?.public && (
+                        <p>
+                            new here?{" "}
+                            <Link
+                                to="/sign-up"
+                                search={{ redirect }}
+                                className="text-brand-ink underline decoration-border underline-offset-4 hover:opacity-80"
+                            >
+                                create an account
+                            </Link>
+                        </p>
+                    )}
+                    {client && !client.public && (
+                        <p>
+                            accounts for {client.name} are created by
+                            invitation: if you were invited, use the link in
+                            that email
+                        </p>
+                    )}
+                </>
+            }
+        >
+            {host && (
+                <p className="text-xs text-muted-foreground">
                     you will be sent back to{" "}
-                    <strong>{redirectHost(redirect)}</strong>
+                    <strong className="font-medium text-foreground">
+                        {host}
+                    </strong>
                 </p>
             )}
             {client && (
-                <p className={form.hint}>
-                    to continue to <strong>{client.name}</strong>
+                <p className="text-xs text-muted-foreground">
+                    to continue to{" "}
+                    <strong className="font-medium text-foreground">
+                        {client.name}
+                    </strong>
                 </p>
             )}
 
-            <form className={form.form} onSubmit={onSubmit}>
-                <div className={form.field}>
-                    <label htmlFor="email">email</label>
-                    <input
-                        id="email"
-                        type="email"
-                        autoComplete="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                    />
-                </div>
+            <form className="grid gap-3.5" onSubmit={onSubmit}>
+                <Field label="email">
+                    {(id) => (
+                        <Input
+                            id={id}
+                            type="email"
+                            autoComplete="email"
+                            required
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                        />
+                    )}
+                </Field>
 
-                <div className={form.field}>
-                    <label htmlFor="password">password</label>
-                    <input
-                        id="password"
-                        type="password"
-                        autoComplete="current-password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                    />
-                </div>
+                <Field label="password">
+                    {(id) => (
+                        <Input
+                            id={id}
+                            type="password"
+                            autoComplete="current-password"
+                            required
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                        />
+                    )}
+                </Field>
 
-                {error && <p className={form.error}>{error}</p>}
+                {error && (
+                    <p className="rounded-sm border border-danger/50 bg-danger/10 px-3 py-2 text-xs text-danger">
+                        {error}
+                    </p>
+                )}
 
-                <button className={form.submit} type="submit" disabled={busy}>
+                <Button type="submit" disabled={busy} className="w-full">
                     {busy ? "signing in..." : "sign in"}
-                </button>
+                </Button>
             </form>
-
-            <p className={form.aside}>
-                <Link to="/recover-password">forgot password?</Link>
-            </p>
-
-            {client?.public && (
-                <p className={form.aside}>
-                    new here?{" "}
-                    <Link to="/sign-up" search={{ redirect }}>
-                        create an account
-                    </Link>
-                </p>
-            )}
-            {client && !client.public && (
-                <p className={form.aside}>
-                    accounts for {client.name} are created by invitation: if you
-                    were invited, use the link in that email
-                </p>
-            )}
         </AuthView>
     );
 }

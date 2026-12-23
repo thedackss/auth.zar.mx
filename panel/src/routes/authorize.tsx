@@ -2,7 +2,7 @@ import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ApiError, api, type OauthClient } from "@/api";
 import AuthView from "@/components/auth-view";
-import form from "@/components/auth-view/form.module.scss";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/auth";
 
 interface AuthorizeSearch {
@@ -63,8 +63,8 @@ function Authorize() {
 
     if (!complete) {
         return (
-            <AuthView title="authorization">
-                <p className={form.error}>
+            <AuthView title="authorization" path="authorize">
+                <p className="rounded-sm border border-danger/50 bg-danger/10 px-3 py-2 text-xs text-danger">
                     Invalid authorization request: client_id, redirect_uri and
                     an S256 code_challenge are required.
                 </p>
@@ -74,8 +74,10 @@ function Authorize() {
 
     if (error) {
         return (
-            <AuthView title="authorization">
-                <p className={form.error}>{error}</p>
+            <AuthView title="authorization" path="authorize">
+                <p className="rounded-sm border border-danger/50 bg-danger/10 px-3 py-2 text-xs text-danger">
+                    {error}
+                </p>
             </AuthView>
         );
     }
@@ -122,35 +124,41 @@ function Authorize() {
     }
 
     return (
-        <AuthView title="authorization">
-            <p className={form.hint}>
-                <strong>{client.name}</strong> wants to sign you in as{" "}
-                <strong>{user.email}</strong>.
+        <AuthView title="authorization" path="authorize">
+            <p className="text-xs leading-relaxed text-muted-foreground">
+                <strong className="font-medium text-foreground">
+                    {client.name}
+                </strong>{" "}
+                wants to sign you in as{" "}
+                <strong className="font-medium text-foreground">
+                    {user.email}
+                </strong>
+                .
                 {client.url && (
-                    <>
-                        {" "}
-                        <span style={{ opacity: 0.7 }}>({client.url})</span>
-                    </>
+                    <span className="block pt-1 text-[0.7rem] text-muted-foreground">
+                        {client.url}
+                    </span>
                 )}
             </p>
 
-            <div className={form.form}>
-                <button
-                    className={form.submit}
+            <div className="grid gap-2">
+                <Button
                     type="button"
                     disabled={busy}
+                    className="w-full"
                     onClick={() => decide(true)}
                 >
                     {busy ? "one moment..." : "continue"}
-                </button>
-                <button
-                    className={form.secondary}
+                </Button>
+                <Button
                     type="button"
+                    variant="outline"
                     disabled={busy}
+                    className="w-full"
                     onClick={() => decide(false)}
                 >
                     cancel
-                </button>
+                </Button>
             </div>
         </AuthView>
     );
