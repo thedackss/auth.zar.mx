@@ -32,7 +32,7 @@ function VerifyEmail() {
     useEffect(() => {
         if (!token) return;
 
-        api(`/auth/verify-email?token=${encodeURIComponent(token)}`)
+        api(`/verify-email?token=${encodeURIComponent(token)}`)
             .then(() => setStatus({ state: "done" }))
             .catch((err) =>
                 setStatus({
