@@ -17,6 +17,7 @@ import { AuditService } from "@/audit/audit.service";
 import { requestMeta } from "@/audit/request-meta";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { env } from "@/env";
+import { RefreshTokensService } from "@/oauth/refresh-tokens.service";
 import type { User } from "@/prisma/generated/client";
 import {
     clearSessionCookie,
@@ -40,6 +41,7 @@ export class AuthController {
     constructor(
         private readonly auth: AuthService,
         private readonly sessions: SessionsService,
+        private readonly refreshTokens: RefreshTokensService,
         private readonly verification: EmailVerificationService,
         private readonly setPasswordService: SetPasswordService,
         private readonly audit: AuditService,
@@ -172,6 +174,7 @@ export class AuthController {
         @Res({ passthrough: true }) res: Response,
     ) {
         await this.sessions.destroyAll(user.id);
+        await this.refreshTokens.revokeAll({ userId: user.id });
         clearSessionCookie(res);
 
         await this.audit.record({
@@ -236,6 +239,7 @@ export class AuthController {
         // A reset is what a user reaches for after a compromise: nothing
         // signed in before it may survive.
         await this.sessions.destroyAll(user.id);
+        await this.refreshTokens.revokeAll({ userId: user.id });
 
         await this.audit.record({
             type: "PASSWORD_SET",
@@ -314,6 +318,7 @@ export class AuthController {
         });
 
         await this.sessions.destroyAll(user.id);
+        await this.refreshTokens.revokeAll({ userId: user.id });
         const sessionId = await this.sessions.create({
             userId: user.id,
             ...requestMeta(req),

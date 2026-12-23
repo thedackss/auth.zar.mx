@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { CredentialsModule } from "@/credentials/credentials.module";
+import { RefreshTokensModule } from "@/oauth/refresh-tokens.module";
 import { SessionsModule } from "@/sessions/sessions.module";
 import { SettingsModule } from "@/settings/settings.module";
 import { UsersModule } from "@/users/users.module";
@@ -19,7 +20,13 @@ import { TokenService } from "./token.service";
         AdminBootstrapService,
         TokenService,
     ],
-    imports: [UsersModule, CredentialsModule, SessionsModule, SettingsModule],
+    imports: [
+        UsersModule,
+        CredentialsModule,
+        SessionsModule,
+        SettingsModule,
+        RefreshTokensModule,
+    ],
     exports: [TokenService, EmailVerificationService, SetPasswordService],
 })
 export class AuthModule {}
