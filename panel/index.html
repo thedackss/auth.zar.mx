@@ -1,11 +1,51 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="theme-color" content="#000000" />
+        <meta
+            name="description"
+            content="Central identity and OAuth service for zar.mx applications."
+        />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Zar Auth" />
+        <meta property="og:title" content="Zar Auth" />
+        <meta
+            property="og:description"
+            content="Central identity and OAuth service for zar.mx applications."
+        />
+        <meta property="og:url" content="https://auth.zar.mx/" />
+        <meta property="og:image" content="https://auth.zar.mx/og.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Zar Auth" />
+        <meta
+            name="twitter:description"
+            content="Central identity and OAuth service for zar.mx applications."
+        />
+        <meta name="twitter:image" content="https://auth.zar.mx/og.png" />
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <title>Zar Auth</title>
+        <script>
+            (() => {
+                try {
+                    const s = localStorage.getItem("auth.zar.mx.theme");
+                    const t =
+                        s === "light" || s === "dark"
+                            ? s
+                            : window.matchMedia("(prefers-color-scheme: light)")
+                                    .matches
+                              ? "light"
+                              : "dark";
+                    document.documentElement.dataset.theme = t;
+                    const m = document.querySelector('meta[name="theme-color"]');
+                    if (m) m.setAttribute("content", t === "light" ? "#f5f6f8" : "#000000");
+                } catch {}
+            })();
+        </script>
     </head>
     <body>
         <div id="root"></div>
