@@ -7,6 +7,7 @@ import {
 import { asLocale } from "@/common/locale";
 import { paginate } from "@/common/utils/pagination";
 import { EmailService } from "@/email/email.service";
+import { renderContactEmail } from "@/email/email-template";
 import { env } from "@/env";
 import type { App, Prisma } from "@/prisma/generated/client";
 import { PrismaService } from "@/prisma/prisma.service";
@@ -17,13 +18,6 @@ export interface SendMessageContext {
     ip?: string;
     userAgent?: string;
 }
-
-const escapeHtml = (value: string) =>
-    value
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;");
 
 @Injectable()
 export class ContactService {
@@ -74,16 +68,21 @@ export class ContactService {
             context.ip ? ` (${context.ip})` : ""
         }`;
 
+        const locale = asLocale(body.lang);
         await this.email.send({
             to: inbox,
             // Reply straight to the sender from the inbox.
             replyTo: body.email,
             subject,
             text: `${meta}\n\n${body.message}`,
-            html: [
-                `<p><strong>${escapeHtml(meta)}</strong></p>`,
-                `<p style="white-space: pre-wrap">${escapeHtml(body.message)}</p>`,
-            ].join("\n"),
+            html: renderContactEmail({
+                appName: app.name,
+                name: body.name,
+                email: body.email,
+                message: body.message,
+                ip: context.ip,
+                locale,
+            }),
         });
 
         this.logger.log(`Contact message ${row.id} from ${app.name} queued`);

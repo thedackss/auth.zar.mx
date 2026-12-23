@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { asLocale, type Locale } from "@/common/locale";
 import { EmailService } from "@/email/email.service";
+import { renderActionEmail } from "@/email/email-template";
 import { env } from "@/env";
 import { RedisService } from "@/redis/redis.service";
 import { UsersService } from "@/users/users.service";
@@ -13,26 +14,31 @@ const TEMPLATES: Record<
     Locale,
     {
         subject: string;
+        title: string;
         welcome: string;
         confirm: string;
         link: string;
+        fallback: string;
         expires: string;
     }
 > = {
     en: {
         subject: "Verify your email address",
-        welcome: "Welcome to Zar!",
-        confirm: "Confirm your email address by clicking the link below:",
-        link: "Verify email address",
+        title: "verify your email",
+        welcome: "Welcome to Zar.",
+        confirm: "Confirm your email address using the button below:",
+        link: "verify email",
+        fallback: "or open this link directly:",
         expires:
             "This link expires in 24 hours. If you did not create this account, you can ignore this message.",
     },
     es: {
         subject: "Verifica tu correo electrónico",
-        welcome: "¡Te damos la bienvenida a Zar!",
-        confirm:
-            "Confirma tu correo electrónico haciendo clic en el siguiente enlace:",
-        link: "Verificar correo electrónico",
+        title: "verifica tu correo",
+        welcome: "Te damos la bienvenida a Zar.",
+        confirm: "Confirma tu correo electrónico con el siguiente botón:",
+        link: "verificar correo",
+        fallback: "o abre este enlace directamente:",
         expires:
             "Este enlace caduca en 24 horas. Si no creaste esta cuenta, puedes ignorar este mensaje.",
     },
@@ -58,23 +64,20 @@ export class EmailVerificationService {
         const t = TEMPLATES[locale];
 
         function html(url: string) {
-            return `
-            <p>${t.welcome}</p>
-            <p>${t.confirm}</p>
-            <p><a href="${url}">${t.link}</a></p>
-            <p>${t.expires}</p>
-            `.trim();
+            return renderActionEmail({
+                path: "verify",
+                title: t.title,
+                intro: t.welcome,
+                actionHint: t.confirm,
+                actionLabel: t.link,
+                actionUrl: url,
+                fallbackLabel: t.fallback,
+                note: t.expires,
+            });
         }
 
         function text(url: string) {
-            return `
-            ${t.welcome}
-
-            ${t.confirm}
-            ${url}
-
-            ${t.expires}
-            `.trim();
+            return [t.welcome, "", t.confirm, url, "", t.expires].join("\n");
         }
 
         return { subject: t.subject, html, text };

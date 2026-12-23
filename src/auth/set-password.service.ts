@@ -3,6 +3,7 @@ import { BadRequestException, Injectable } from "@nestjs/common";
 import { asLocale, type Locale } from "@/common/locale";
 import { CredentialsService } from "@/credentials/credentials.service";
 import { EmailService } from "@/email/email.service";
+import { renderActionEmail } from "@/email/email-template";
 import { env } from "@/env";
 import { PrismaService } from "@/prisma/prisma.service";
 import { RedisService } from "@/redis/redis.service";
@@ -34,34 +35,50 @@ const TEMPLATES: Record<
         action: string;
         actionText: string;
         link: string;
+        fallback: string;
         expires: string;
-        invite: { subject: string; intro: string; ignore: string };
-        reset: { subject: string; intro: string; ignore: string };
+        invite: {
+            subject: string;
+            title: string;
+            intro: string;
+            ignore: string;
+        };
+        reset: {
+            subject: string;
+            title: string;
+            intro: string;
+            ignore: string;
+        };
         /** Invite sent because an admin granted an app to a new email. */
         appInvite: {
             subject: (app: string) => string;
+            title: (app: string) => string;
             intro: (app: string) => string;
             after: (app: string, url: string) => string;
         };
     }
 > = {
     en: {
-        action: "Set your password by clicking the link below:",
+        action: "Set your password using the button below:",
         actionText: "Set your password by visiting this link:",
-        link: "Set password",
+        link: "set password",
+        fallback: "or open this link directly:",
         expires: "This link expires in 24 hours.",
         invite: {
             subject: "Set your Zar password",
+            title: "set your password",
             intro: "You have been invited to Zar.",
             ignore: "If you were not expecting this invitation, you can ignore this message.",
         },
         reset: {
             subject: "Reset your Zar password",
+            title: "reset your password",
             intro: "We received a request to reset your Zar password.",
             ignore: "If you did not request this change, you can ignore this message; your current password will keep working.",
         },
         appInvite: {
             subject: (app) => `You have been given access to ${app}`,
+            title: (app) => `access to ${app}`,
             intro: (app) =>
                 `You have been given access to ${app}, which signs in with a Zar account. Set a password to activate yours.`,
             after: (app, url) =>
@@ -69,22 +86,26 @@ const TEMPLATES: Record<
         },
     },
     es: {
-        action: "Establece tu contraseña haciendo clic en el siguiente enlace:",
+        action: "Establece tu contraseña con el siguiente botón:",
         actionText: "Establece tu contraseña visitando este enlace:",
-        link: "Establecer contraseña",
+        link: "establecer contraseña",
+        fallback: "o abre este enlace directamente:",
         expires: "Este enlace caduca en 24 horas.",
         invite: {
             subject: "Establece tu contraseña de Zar",
+            title: "establece tu contraseña",
             intro: "Has sido invitado a Zar.",
             ignore: "Si no esperabas esta invitación, puedes ignorar este mensaje.",
         },
         reset: {
             subject: "Restablece tu contraseña de Zar",
+            title: "restablece tu contraseña",
             intro: "Recibimos una solicitud para restablecer tu contraseña de Zar.",
             ignore: "Si no solicitaste este cambio, puedes ignorar este mensaje; tu contraseña actual seguirá funcionando.",
         },
         appInvite: {
             subject: (app) => `Te dieron acceso a ${app}`,
+            title: (app) => `acceso a ${app}`,
             intro: (app) =>
                 `Te dieron acceso a ${app}, que inicia sesión con una cuenta de Zar. Establece una contraseña para activar la tuya.`,
             after: (app, url) =>
@@ -125,6 +146,10 @@ export class SetPasswordService {
             kind === "invite" && app
                 ? common.appInvite.subject(app.name)
                 : t.subject;
+        const title =
+            kind === "invite" && app
+                ? common.appInvite.title(app.name)
+                : t.title;
         const intro =
             kind === "invite" && app
                 ? common.appInvite.intro(app.name)
@@ -135,13 +160,17 @@ export class SetPasswordService {
                 : null;
 
         function html(url: string) {
-            return `
-            <p>${escapeHtml(intro)}</p>
-            <p>${common.action}</p>
-            <p><a href="${url}">${common.link}</a></p>
-            ${after ? `<p>${escapeHtml(after)}</p>` : ""}
-            <p>${common.expires} ${t.ignore}</p>
-            `.trim();
+            return renderActionEmail({
+                path: kind === "reset" ? "reset" : "invite",
+                title,
+                intro,
+                actionHint: common.action,
+                actionLabel: common.link,
+                actionUrl: url,
+                after,
+                fallbackLabel: common.fallback,
+                note: `${common.expires} ${t.ignore}`,
+            });
         }
 
         function text(url: string) {
@@ -256,12 +285,4 @@ export class SetPasswordService {
 
         return { user, app };
     }
-}
-
-function escapeHtml(value: string): string {
-    return value
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
 }
