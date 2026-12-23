@@ -1,5 +1,5 @@
 import { createRootRoute, Outlet } from "@tanstack/react-router";
-import Glow from "@/components/glow";
+import { ConfirmHost } from "@/components/xp/confirm";
 
 export const Route = createRootRoute({
     component: RootComponent,
@@ -9,7 +9,7 @@ function RootComponent() {
     return (
         <>
             <Outlet />
-            <Glow />
+            <ConfirmHost />
         </>
     );
 }

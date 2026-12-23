@@ -33,7 +33,7 @@ NestJS 12 + Prisma 7 (Postgres, `citext`) + Redis/BullMQ. Package manager: pnpm 
   grants (made before this) still convert on `POST /app/sign-up`, and
   "resend invite" creates their user on the spot.
 - **Sign-up from /authorize**: `POST /app/oauth/sign-up` creates an account
-  for a *public* app identified like a PKCE request (client_id + registered
+  for a _public_ app identified like a PKCE request (client_id + registered
   redirect_uri, no app key), signs the user in and sends the verification
   email; the panel `/sign-up` route is reachable only through the sign-in
   page's "create an account" link, shown when the pending redirect is a
@@ -115,8 +115,10 @@ NestJS 12 + Prisma 7 (Postgres, `citext`) + Redis/BullMQ. Package manager: pnpm 
 Plain standalone Vite + React project — intentionally NOT a pnpm workspace
 (Diego dislikes monorepo scaffolding). Install deps with `pnpm add` inside
 `panel/`. Built `panel/dist` is served by Nest at `/`; `pnpm panel:dev` runs
-Vite at :5173 proxying `/api` to :3000. Frontend styling is being redone from
-scratch — don't reintroduce old styles or routes.
+Vite at :5173 proxying `/api` to :3000. Styling follows the playbook guide
+`~/dev/playbook/terminal-ui` (copied kit in `panel/src/components/{ui,xp}` and
+`panel/src/styles/app.css`, Tailwind 4 + shadcn `radix-lyra`, dark/light with
+fixed zar yellow `#f8c301`).
 
 ## Commands
 

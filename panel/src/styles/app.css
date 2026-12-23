@@ -1,0 +1,153 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/jetbrains-mono";
+
+/*
+ * Terminal UI theme, copied from ~/dev/playbook/terminal-ui (24XP look) and
+ * adapted for Zar Auth: dark (oled) and light (day) themes with the fixed
+ * zar yellow accent (#f8c301).
+ *
+ * --brand is the yellow as a fill or border; --brand-ink is the accent as
+ * text: yellow on dark, dark ink on light so text never fails contrast.
+ */
+@custom-variant dark (&:is(.dark *));
+
+:root,
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --brand: #f8c301;
+    --brand-foreground: #0b0d10;
+    --brand-ink: var(--brand);
+
+    --background: #000000;
+    --foreground: #e4e6ea;
+    --card: #000000;
+    --card-foreground: #e4e6ea;
+    --popover: #000000;
+    --popover-foreground: #e4e6ea;
+    --primary: var(--brand);
+    --primary-foreground: var(--brand-foreground);
+    --secondary: #050607;
+    --secondary-foreground: #e4e6ea;
+    --muted: #050607;
+    --muted-foreground: #8a909b;
+    --accent: color-mix(in oklch, var(--brand) 12%, var(--background));
+    --accent-foreground: var(--brand-ink);
+    --destructive: #ed8796;
+    --border: #23272e;
+    --input: #2a2f37;
+    --ring: var(--brand);
+    --radius: 0.2rem;
+
+    /* Status colors: fixed, never follow the accent. */
+    --ok: #a6da95;
+    --warn: #eed49f;
+    --danger: #ed8796;
+}
+
+/* light: same structure, dark ink on light paper; yellow as fill/border. */
+:root[data-theme="light"] {
+    color-scheme: light;
+    --brand-ink: #1f2329;
+
+    --background: #f5f6f8;
+    --foreground: #1f2329;
+    --card: #ffffff;
+    --card-foreground: #1f2329;
+    --popover: #ffffff;
+    --popover-foreground: #1f2329;
+    --secondary: #eceef2;
+    --secondary-foreground: #1f2329;
+    --muted: #eceef2;
+    --muted-foreground: #5f6673;
+    --border: #d5d9e0;
+    --input: #c9ced6;
+    --ring: #1f2329;
+    --ok: #2f8a3e;
+    --warn: #9a6200;
+    --danger: #c9364b;
+    --destructive: #c9364b;
+}
+
+@theme inline {
+    --font-sans: "JetBrains Mono Variable", ui-monospace, monospace;
+    --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
+    --color-brand-ink: var(--brand-ink);
+    --color-ok: var(--ok);
+    --color-warn: var(--warn);
+    --color-danger: var(--danger);
+
+    --animate-blink: blink 1.1s steps(1) infinite;
+
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: var(--radius);
+    --radius-lg: calc(var(--radius) * 1.6);
+    --radius-xl: calc(var(--radius) * 2.4);
+}
+
+@keyframes blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-blink {
+        animation: none;
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    html {
+        @apply bg-background text-foreground font-mono antialiased;
+    }
+    body {
+        @apply bg-background;
+    }
+    ::selection {
+        background: color-mix(in oklch, var(--brand) 25%, transparent);
+    }
+    /*
+     * Flex and grid items default to min-width: auto, so one long string
+     * (email, redirect URI, user-agent) can push the page wider than the
+     * screen. Let everything shrink and wrap cleanly.
+     */
+    :where(main, [role="dialog"]) :where(*) {
+        min-width: 0;
+    }
+    :where(main, [role="dialog"]) {
+        overflow-wrap: anywhere;
+    }
+    /* Tables live inside overflow-x-auto wrappers; keep cells readable
+       instead of squeezing columns down to a single character on phones. */
+    :where(main, [role="dialog"]) :where(table) {
+        overflow-wrap: normal;
+    }
+    :where(main, [role="dialog"]) :where(th, td) {
+        white-space: nowrap;
+    }
+}

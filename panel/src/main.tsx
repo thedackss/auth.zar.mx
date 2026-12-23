@@ -1,9 +1,12 @@
-import "./main.scss";
+import "./styles/app.css";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { AuthProvider } from "@/context/auth";
+import { initTheme } from "@/lib/theme";
 import { routeTree } from "./routeTree.gen";
+
+initTheme();
 
 const router = createRouter({
     routeTree,
