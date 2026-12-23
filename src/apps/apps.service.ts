@@ -145,19 +145,22 @@ export class AppsService {
                 }),
             );
 
+        this.originsCache = null;
         return { app, key };
     }
 
     public async update(id: string, data: UpdateAppProps) {
         await this.check(id);
 
-        return this.prisma.client.app
+        const updated = await this.prisma.client.app
             .update({ where: { id }, data, select: this.publicFields })
             .catch(
                 this.prisma.catchKnownErrors({
                     P2002: "An app with the same name already exists",
                 }),
             );
+        this.originsCache = null;
+        return updated;
     }
 
     public async regenerateKey(id: string) {
@@ -170,6 +173,7 @@ export class AppsService {
             select: this.publicFields,
         });
 
+        this.originsCache = null;
         return { app, key };
     }
 
@@ -178,6 +182,7 @@ export class AppsService {
         // Native/cross-site sign-ins die with the app.
         await this.refreshTokens.revokeAll({ appId: id });
 
+        this.originsCache = null;
         return this.prisma.client.app.update({
             where: { id },
             data: { revokedAt: new Date() },
@@ -188,6 +193,7 @@ export class AppsService {
     public async remove(id: string) {
         await this.check(id);
         await this.prisma.client.app.delete({ where: { id } });
+        this.originsCache = null;
     }
 
     /** Resolves an app from its API key; null for unknown or revoked keys. */
