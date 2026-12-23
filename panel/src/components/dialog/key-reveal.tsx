@@ -1,6 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import shared from "@/routes/dashboard/-shared.module.scss";
-import styles from "./dialog.module.scss";
+import { Check, Copy } from "lucide-react";
+import { useState } from "react";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 
 /**
  * Shows a freshly issued app key exactly once, in a modal the admin has to
@@ -15,13 +24,7 @@ export function KeyReveal({
     secret: string;
     onDone: () => void;
 }) {
-    const ref = useRef<HTMLDialogElement>(null);
     const [copied, setCopied] = useState(false);
-
-    useEffect(() => {
-        const dialog = ref.current;
-        if (dialog && !dialog.open) dialog.showModal();
-    }, []);
 
     async function copy() {
         try {
@@ -34,33 +37,35 @@ export function KeyReveal({
     }
 
     return (
-        <dialog ref={ref} className={styles.dialog} onClose={onDone}>
-            <div className={styles.body}>
-                <p className={styles.title}>key for {appName}</p>
-                <p className={styles.detail}>
-                    Shown only once. Store it in the app's secrets now; a lost
-                    key can only be replaced, not recovered.
-                </p>
-                <code className={styles.key}>{secret}</code>
-                <div className={styles.actions}>
-                    <button
-                        type="button"
-                        className={shared.action}
-                        onClick={copy}
-                    >
-                        {copied ? "copied" : "copy"}
-                    </button>
-                    <button
-                        type="button"
-                        className={shared.action}
-                        onClick={() => ref.current?.close()}
-                        // biome-ignore lint/a11y/noAutofocus: modal dialog, focus belongs on the dismiss action
-                        autoFocus
-                    >
-                        done
-                    </button>
-                </div>
-            </div>
-        </dialog>
+        <AlertDialog open onOpenChange={(open) => !open && onDone()}>
+            <AlertDialogContent className="border border-brand ring-0">
+                <AlertDialogHeader>
+                    <AlertDialogTitle>key for {appName}</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Shown only once. Store it in the app's secrets now; a
+                        lost key can only be replaced, not recovered.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <code className="block break-all select-all rounded-sm border bg-secondary px-3 py-2 text-xs text-foreground">
+                    {secret}
+                </code>
+                <AlertDialogFooter>
+                    <Button type="button" variant="outline" onClick={copy}>
+                        {copied ? (
+                            <>
+                                <Check className="size-3.5 text-ok" />
+                                copied
+                            </>
+                        ) : (
+                            <>
+                                <Copy className="size-3.5" />
+                                copy
+                            </>
+                        )}
+                    </Button>
+                    <AlertDialogAction onClick={onDone}>done</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     );
 }

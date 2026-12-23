@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiError, type AppSession, api } from "@/api";
-import form from "@/components/auth-view/form.module.scss";
-import { useConfirm } from "@/components/dialog/confirm";
-import shared from "./-shared.module.scss";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ask } from "@/components/xp/confirm";
+import { Field } from "@/components/xp/field";
+import { Frame } from "@/components/xp/frame";
 
 export const Route = createFileRoute("/dashboard/account")({
     component: Account,
@@ -11,10 +13,10 @@ export const Route = createFileRoute("/dashboard/account")({
 
 function Account() {
     return (
-        <>
+        <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-6">
             <ChangePassword />
             <AppSessions />
-        </>
+        </div>
     );
 }
 
@@ -22,7 +24,6 @@ function Account() {
 function AppSessions() {
     const [sessions, setSessions] = useState<AppSession[] | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const { confirm, element: confirmDialog } = useConfirm();
 
     const load = useCallback(async () => {
         try {
@@ -41,9 +42,9 @@ function AppSessions() {
     }, [load]);
 
     async function revoke(s: AppSession) {
-        const ok = await confirm({
+        const ok = await ask({
             title: `sign out ${s.app.name}${s.deviceName ? ` on ${s.deviceName}` : ""}?`,
-            detail: "The app will have to sign in again on that device.",
+            description: "The app will have to sign in again on that device.",
             action: "sign out",
             danger: true,
         });
@@ -61,63 +62,82 @@ function AppSessions() {
     }
 
     return (
-        <section className={shared.subsection}>
-            <h2>signed-in apps</h2>
-            {confirmDialog}
-            {error && <p className={shared.error}>{error}</p>}
+        <Frame title="signed-in apps">
+            <div className="grid gap-3">
+                {error && (
+                    <p className="rounded-sm border border-danger/50 bg-danger/10 px-3 py-2 text-xs text-danger">
+                        {error}
+                    </p>
+                )}
 
-            {sessions === null ? (
-                <p className={shared.muted}>loading...</p>
-            ) : sessions.length === 0 ? (
-                <p className={shared.muted}>
-                    no apps are signed in with your account
-                </p>
-            ) : (
-                <div className={shared.wrap}>
-                    <table className={shared.table}>
-                        <thead>
-                            <tr>
-                                <th>app</th>
-                                <th>device</th>
-                                <th>since</th>
-                                <th>last used</th>
-                                <th />
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {sessions.map((s) => (
-                                <tr key={s.familyId}>
-                                    <td>{s.app.name}</td>
-                                    <td>{s.deviceName ?? "—"}</td>
-                                    <td>
-                                        {new Date(
-                                            s.createdAt,
-                                        ).toLocaleDateString()}
-                                    </td>
-                                    <td>
-                                        {s.lastUsedAt
-                                            ? new Date(
-                                                  s.lastUsedAt,
-                                              ).toLocaleString()
-                                            : "—"}
-                                    </td>
-                                    <td>
-                                        <button
-                                            type="button"
-                                            className={shared.action}
-                                            data-tone="danger"
-                                            onClick={() => revoke(s)}
-                                        >
-                                            sign out
-                                        </button>
-                                    </td>
+                {sessions === null ? (
+                    <p className="text-xs text-muted-foreground">loading...</p>
+                ) : sessions.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                        no apps are signed in with your account
+                    </p>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full border-collapse text-xs">
+                            <thead>
+                                <tr className="border-b text-left text-[0.7rem] text-muted-foreground">
+                                    <th className="py-2 pr-4 font-normal">
+                                        app
+                                    </th>
+                                    <th className="py-2 pr-4 font-normal">
+                                        device
+                                    </th>
+                                    <th className="py-2 pr-4 font-normal">
+                                        since
+                                    </th>
+                                    <th className="py-2 pr-4 font-normal">
+                                        last used
+                                    </th>
+                                    <th className="py-2 font-normal" />
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            )}
-        </section>
+                            </thead>
+                            <tbody>
+                                {sessions.map((s) => (
+                                    <tr
+                                        key={s.familyId}
+                                        className="border-b border-border/60 last:border-b-0"
+                                    >
+                                        <td className="py-2.5 pr-4 font-medium">
+                                            {s.app.name}
+                                        </td>
+                                        <td className="py-2.5 pr-4 text-muted-foreground">
+                                            {s.deviceName ?? "-"}
+                                        </td>
+                                        <td className="py-2.5 pr-4 tabular-nums text-muted-foreground">
+                                            {new Date(
+                                                s.createdAt,
+                                            ).toLocaleDateString()}
+                                        </td>
+                                        <td className="py-2.5 pr-4 tabular-nums text-muted-foreground">
+                                            {s.lastUsedAt
+                                                ? new Date(
+                                                      s.lastUsedAt,
+                                                  ).toLocaleString()
+                                                : "-"}
+                                        </td>
+                                        <td className="py-2.5 text-right">
+                                            <Button
+                                                type="button"
+                                                variant="destructive"
+                                                size="xs"
+                                                onClick={() => revoke(s)}
+                                            >
+                                                sign out
+                                            </Button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+        </Frame>
     );
 }
 
@@ -163,57 +183,64 @@ function ChangePassword() {
     }
 
     return (
-        <form
-            className={form.form}
-            onSubmit={onSubmit}
-            style={{ maxWidth: "20rem" }}
-        >
-            <div className={form.field}>
-                <label htmlFor="current">current password</label>
-                <input
-                    id="current"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={current}
-                    onChange={(e) => setCurrent(e.target.value)}
-                />
-            </div>
+        <Frame title="change password" focus>
+            <form className="grid max-w-sm gap-3.5" onSubmit={onSubmit}>
+                <Field label="current password">
+                    {(id) => (
+                        <Input
+                            id={id}
+                            type="password"
+                            autoComplete="current-password"
+                            required
+                            value={current}
+                            onChange={(e) => setCurrent(e.target.value)}
+                        />
+                    )}
+                </Field>
 
-            <div className={form.field}>
-                <label htmlFor="new">new password</label>
-                <input
-                    id="new"
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    value={next}
-                    onChange={(e) => setNext(e.target.value)}
-                />
-            </div>
+                <Field label="new password">
+                    {(id) => (
+                        <Input
+                            id={id}
+                            type="password"
+                            autoComplete="new-password"
+                            required
+                            value={next}
+                            onChange={(e) => setNext(e.target.value)}
+                        />
+                    )}
+                </Field>
 
-            <div className={form.field}>
-                <label htmlFor="confirm">confirm new password</label>
-                <input
-                    id="confirm"
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    value={confirm}
-                    onChange={(e) => setConfirm(e.target.value)}
-                />
-            </div>
+                <Field label="confirm new password">
+                    {(id) => (
+                        <Input
+                            id={id}
+                            type="password"
+                            autoComplete="new-password"
+                            required
+                            value={confirm}
+                            onChange={(e) => setConfirm(e.target.value)}
+                        />
+                    )}
+                </Field>
 
-            {error && <p className={form.error}>{error}</p>}
-            {done && (
-                <p className={form.note}>
-                    Password changed. Your other sessions were signed out.
-                </p>
-            )}
+                {error && (
+                    <p className="rounded-sm border border-danger/50 bg-danger/10 px-3 py-2 text-xs text-danger">
+                        {error}
+                    </p>
+                )}
+                {done && (
+                    <p className="rounded-sm border border-ok/50 bg-ok/10 px-3 py-2 text-xs text-ok">
+                        Password changed. Your other sessions were signed out.
+                    </p>
+                )}
 
-            <button className={form.submit} type="submit" disabled={busy}>
-                {busy ? "changing..." : "change password"}
-            </button>
-        </form>
+                <div>
+                    <Button type="submit" disabled={busy}>
+                        {busy ? "changing..." : "change password"}
+                    </Button>
+                </div>
+            </form>
+        </Frame>
     );
 }

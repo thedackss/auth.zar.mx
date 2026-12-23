@@ -7,10 +7,12 @@ import {
     type User,
     type UserSessions,
 } from "@/api";
-import { useConfirm } from "@/components/dialog/confirm";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ask } from "@/components/xp/confirm";
+import { Frame } from "@/components/xp/frame";
 import { useAuth } from "@/context/auth";
 import { AdminOnly } from "./-admin";
-import shared from "./-shared.module.scss";
 
 interface UsersSearch {
     /** User id whose session monitor is open; survives reloads and links. */
@@ -41,7 +43,6 @@ function Users() {
             search: { sessions: u?.id },
             replace: true,
         });
-    const { confirm, element: confirmDialog } = useConfirm();
 
     const load = useCallback(async () => {
         try {
@@ -78,9 +79,10 @@ function Users() {
             return;
         }
 
-        const ok = await confirm({
+        const ok = await ask({
             title: `disable ${u.email}?`,
-            detail: "They are signed out everywhere and cannot sign in until re-enabled.",
+            description:
+                "They are signed out everywhere and cannot sign in until re-enabled.",
             action: "disable",
             danger: true,
         });
@@ -93,9 +95,9 @@ function Users() {
 
     async function toggleRole(u: User) {
         const role = u.role === "ADMIN" ? "USER" : "ADMIN";
-        const ok = await confirm({
+        const ok = await ask({
             title: `${role === "ADMIN" ? "promote" : "demote"} ${u.email}?`,
-            detail:
+            description:
                 role === "ADMIN"
                     ? "Admins manage users, apps, settings and the audit log on auth.zar.mx."
                     : "They lose access to this panel and its admin API.",
@@ -112,141 +114,168 @@ function Users() {
         );
     }
 
-    if (!users) {
-        return error ? (
-            <p className={shared.error}>{error}</p>
-        ) : (
-            <p className={shared.muted}>loading...</p>
-        );
-    }
-
     return (
-        <>
-            {error && <p className={shared.error}>{error}</p>}
-            {confirmDialog}
+        <div className="grid grid-cols-1 gap-6">
+            <Frame title="users" focus={!inspected}>
+                <div className="grid gap-3">
+                    {error && (
+                        <p className="rounded-sm border border-danger/50 bg-danger/10 px-3 py-2 text-xs text-danger">
+                            {error}
+                        </p>
+                    )}
 
-            <div className={shared.wrap}>
-                <table className={shared.table}>
-                    <thead>
-                        <tr>
-                            <th>email</th>
-                            <th>role</th>
-                            <th>status</th>
-                            <th>created</th>
-                            <th />
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {users.map((u) => {
-                            const self = u.id === me?.id;
-                            const busy = busyId === u.id;
+                    {!users ? (
+                        !error && (
+                            <p className="text-xs text-muted-foreground">
+                                loading...
+                            </p>
+                        )
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full border-collapse text-xs">
+                                <thead>
+                                    <tr className="border-b text-left text-[0.7rem] text-muted-foreground">
+                                        <th className="py-2 pr-4 font-normal">
+                                            email
+                                        </th>
+                                        <th className="py-2 pr-4 font-normal">
+                                            role
+                                        </th>
+                                        <th className="py-2 pr-4 font-normal">
+                                            status
+                                        </th>
+                                        <th className="py-2 pr-4 font-normal">
+                                            created
+                                        </th>
+                                        <th className="py-2 font-normal" />
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {users.map((u) => {
+                                        const self = u.id === me?.id;
+                                        const busy = busyId === u.id;
+                                        const isInspected =
+                                            inspected?.id === u.id;
 
-                            return (
-                                <tr key={u.id}>
-                                    <td>
-                                        {u.email}
-                                        {self && (
-                                            <span className={shared.muted}>
-                                                {" "}
-                                                (you)
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td>
-                                        <span
-                                            className={shared.tag}
-                                            data-tone={
-                                                u.role === "ADMIN"
-                                                    ? "accent"
-                                                    : undefined
-                                            }
-                                        >
-                                            {u.role.toLowerCase()}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        {u.disabledAt ? (
-                                            <span
-                                                className={shared.tag}
-                                                data-tone="danger"
+                                        return (
+                                            <tr
+                                                key={u.id}
+                                                className="border-b border-border/60 last:border-b-0"
                                             >
-                                                disabled
-                                            </span>
-                                        ) : u.emailVerifiedAt ? (
-                                            <span className={shared.tag}>
-                                                verified
-                                            </span>
-                                        ) : (
-                                            <span className={shared.tag}>
-                                                unverified
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td>
-                                        {new Date(
-                                            u.createdAt,
-                                        ).toLocaleDateString()}
-                                    </td>
-                                    <td>
-                                        <div className={shared.actions}>
-                                            <button
-                                                type="button"
-                                                className={shared.action}
-                                                data-active={
-                                                    inspected?.id === u.id
-                                                        ? ""
-                                                        : undefined
-                                                }
-                                                onClick={() =>
-                                                    setInspected(
-                                                        inspected?.id === u.id
-                                                            ? null
-                                                            : u,
-                                                    )
-                                                }
-                                            >
-                                                {inspected?.id === u.id
-                                                    ? "close"
-                                                    : "sessions"}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className={shared.action}
-                                                disabled={self || busy}
-                                                onClick={() => toggleRole(u)}
-                                            >
-                                                {u.role === "ADMIN"
-                                                    ? "demote"
-                                                    : "promote"}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className={shared.action}
-                                                disabled={self || busy}
-                                                data-tone={
-                                                    u.disabledAt
-                                                        ? undefined
-                                                        : "danger"
-                                                }
-                                                onClick={() =>
-                                                    toggleDisabled(u)
-                                                }
-                                            >
-                                                {u.disabledAt
-                                                    ? "enable"
-                                                    : "disable"}
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                </table>
-            </div>
+                                                <td className="py-2.5 pr-4">
+                                                    {u.email}
+                                                    {self && (
+                                                        <span className="ml-1.5 text-[0.7rem] text-muted-foreground">
+                                                            (you)
+                                                        </span>
+                                                    )}
+                                                </td>
+                                                <td className="py-2.5 pr-4">
+                                                    <Badge
+                                                        variant={
+                                                            u.role === "ADMIN"
+                                                                ? "default"
+                                                                : "outline"
+                                                        }
+                                                    >
+                                                        {u.role.toLowerCase()}
+                                                    </Badge>
+                                                </td>
+                                                <td className="py-2.5 pr-4">
+                                                    {u.disabledAt ? (
+                                                        <Badge variant="destructive">
+                                                            disabled
+                                                        </Badge>
+                                                    ) : u.emailVerifiedAt ? (
+                                                        <Badge
+                                                            variant="outline"
+                                                            className="border-ok/40 text-ok"
+                                                        >
+                                                            verified
+                                                        </Badge>
+                                                    ) : (
+                                                        <Badge variant="outline">
+                                                            unverified
+                                                        </Badge>
+                                                    )}
+                                                </td>
+                                                <td className="whitespace-nowrap py-2.5 pr-4 tabular-nums text-muted-foreground">
+                                                    {new Date(
+                                                        u.createdAt,
+                                                    ).toLocaleDateString()}
+                                                </td>
+                                                <td className="py-2.5 text-right">
+                                                    <div className="inline-flex flex-wrap justify-end gap-1.5">
+                                                        <Button
+                                                            type="button"
+                                                            variant={
+                                                                isInspected
+                                                                    ? "secondary"
+                                                                    : "outline"
+                                                            }
+                                                            size="xs"
+                                                            onClick={() =>
+                                                                setInspected(
+                                                                    isInspected
+                                                                        ? null
+                                                                        : u,
+                                                                )
+                                                            }
+                                                        >
+                                                            {isInspected
+                                                                ? "close"
+                                                                : "sessions"}
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            size="xs"
+                                                            disabled={
+                                                                self || busy
+                                                            }
+                                                            onClick={() =>
+                                                                toggleRole(u)
+                                                            }
+                                                        >
+                                                            {u.role === "ADMIN"
+                                                                ? "demote"
+                                                                : "promote"}
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            variant={
+                                                                u.disabledAt
+                                                                    ? "outline"
+                                                                    : "destructive"
+                                                            }
+                                                            size="xs"
+                                                            disabled={
+                                                                self || busy
+                                                            }
+                                                            onClick={() =>
+                                                                toggleDisabled(
+                                                                    u,
+                                                                )
+                                                            }
+                                                        >
+                                                            {u.disabledAt
+                                                                ? "enable"
+                                                                : "disable"}
+                                                        </Button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+            </Frame>
 
             {inspected && <SessionMonitor user={inspected} />}
-        </>
+        </div>
     );
 }
 
@@ -257,7 +286,6 @@ function Users() {
 function SessionMonitor({ user }: { user: User }) {
     const [data, setData] = useState<UserSessions | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const { confirm, element: confirmDialog } = useConfirm();
 
     const load = useCallback(async () => {
         try {
@@ -277,10 +305,10 @@ function SessionMonitor({ user }: { user: User }) {
         void load();
     }, [load]);
 
-    async function revoke(path: string, title: string, detail: string) {
-        const ok = await confirm({
+    async function revoke(path: string, title: string, description: string) {
+        const ok = await ask({
             title,
-            detail,
+            description,
             action: "revoke",
             danger: true,
         });
@@ -294,7 +322,6 @@ function SessionMonitor({ user }: { user: User }) {
         }
     }
 
-    // Compact timestamps keep the two tables inside the page width.
     const when = (ms: number | string) =>
         new Date(ms).toLocaleString(undefined, {
             month: "short",
@@ -305,144 +332,204 @@ function SessionMonitor({ user }: { user: User }) {
         });
 
     return (
-        <section className={shared.subsection}>
-            <h2>sessions of {user.email}</h2>
-            {confirmDialog}
-            {error && <p className={shared.error}>{error}</p>}
+        <Frame title={`sessions: ${user.email}`} focus>
+            <div className="grid gap-4">
+                {error && (
+                    <p className="rounded-sm border border-danger/50 bg-danger/10 px-3 py-2 text-xs text-danger">
+                        {error}
+                    </p>
+                )}
 
-            {data === null ? (
-                <p className={shared.muted}>loading...</p>
-            ) : (
-                <>
-                    <h3 className={shared.muted}>browser sessions</h3>
-                    {data.sessions.length === 0 ? (
-                        <p className={shared.muted}>no live sessions</p>
-                    ) : (
-                        <div className={shared.wrap}>
-                            <table className={shared.table}>
-                                <thead>
-                                    <tr>
-                                        <th>client</th>
-                                        <th>ip</th>
-                                        <th>since</th>
-                                        <th>last seen</th>
-                                        <th />
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {data.sessions.map((s) => (
-                                        <tr key={s.ref}>
-                                            <td title={s.userAgent}>
-                                                {describeUserAgent(s.userAgent)}
-                                                {s.via && (
-                                                    <span
-                                                        className={shared.muted}
-                                                    >
-                                                        {" "}
-                                                        via {s.via}
-                                                    </span>
-                                                )}
-                                                {s.current && (
-                                                    <span
-                                                        className={shared.muted}
-                                                    >
-                                                        {" "}
-                                                        (this session)
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td>{s.ip ?? "—"}</td>
-                                            <td>{when(s.createdAt)}</td>
-                                            <td
-                                                title={`expires ${when(s.expiresAt)}`}
-                                            >
-                                                {when(s.lastSeenAt)}
-                                            </td>
-                                            <td>
-                                                <button
-                                                    type="button"
-                                                    className={shared.action}
-                                                    data-tone="danger"
-                                                    onClick={() =>
-                                                        revoke(
-                                                            `/users/${user.id}/sessions/${s.ref}`,
-                                                            s.current
-                                                                ? "revoke your own session?"
-                                                                : "revoke this session?",
-                                                            s.current
-                                                                ? "You will be signed out of this panel right now."
-                                                                : "That browser will have to sign in again.",
-                                                        )
-                                                    }
+                {data === null ? (
+                    <p className="text-xs text-muted-foreground">loading...</p>
+                ) : (
+                    <>
+                        <div className="grid gap-2">
+                            <h3 className="text-[0.7rem] tracking-wide text-muted-foreground uppercase">
+                                browser sessions
+                            </h3>
+                            {data.sessions.length === 0 ? (
+                                <p className="text-xs text-muted-foreground">
+                                    no live sessions
+                                </p>
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full border-collapse text-xs">
+                                        <thead>
+                                            <tr className="border-b text-left text-[0.7rem] text-muted-foreground">
+                                                <th className="py-2 pr-4 font-normal">
+                                                    client
+                                                </th>
+                                                <th className="py-2 pr-4 font-normal">
+                                                    ip
+                                                </th>
+                                                <th className="py-2 pr-4 font-normal">
+                                                    since
+                                                </th>
+                                                <th className="py-2 pr-4 font-normal">
+                                                    last seen
+                                                </th>
+                                                <th className="py-2 font-normal" />
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {data.sessions.map((s) => (
+                                                <tr
+                                                    key={s.ref}
+                                                    className="border-b border-border/60 last:border-b-0"
                                                 >
-                                                    revoke
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                                                    <td
+                                                        className="py-2 pr-4"
+                                                        title={s.userAgent}
+                                                    >
+                                                        {describeUserAgent(
+                                                            s.userAgent,
+                                                        )}
+                                                        {s.via && (
+                                                            <span className="ml-1.5 text-[0.7rem] text-muted-foreground">
+                                                                via {s.via}
+                                                            </span>
+                                                        )}
+                                                        {s.current && (
+                                                            <span className="ml-1.5 text-[0.7rem] text-brand-ink">
+                                                                (this session)
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                    <td className="whitespace-nowrap py-2 pr-4 tabular-nums text-muted-foreground">
+                                                        {s.ip ?? "-"}
+                                                    </td>
+                                                    <td className="whitespace-nowrap py-2 pr-4 tabular-nums text-muted-foreground">
+                                                        {when(s.createdAt)}
+                                                    </td>
+                                                    <td
+                                                        className="whitespace-nowrap py-2 pr-4 tabular-nums text-muted-foreground"
+                                                        title={`expires ${when(s.expiresAt)}`}
+                                                    >
+                                                        {when(s.lastSeenAt)}
+                                                    </td>
+                                                    <td className="py-2 text-right">
+                                                        <Button
+                                                            type="button"
+                                                            variant="destructive"
+                                                            size="xs"
+                                                            onClick={() =>
+                                                                revoke(
+                                                                    `/users/${user.id}/sessions/${s.ref}`,
+                                                                    s.current
+                                                                        ? "revoke your own session?"
+                                                                        : "revoke this session?",
+                                                                    s.current
+                                                                        ? "You will be signed out of this panel right now."
+                                                                        : "That browser will have to sign in again.",
+                                                                )
+                                                            }
+                                                        >
+                                                            revoke
+                                                        </Button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
                         </div>
-                    )}
 
-                    <h3 className={shared.muted}>app sign-ins</h3>
-                    {data.apps.length === 0 ? (
-                        <p className={shared.muted}>no apps signed in</p>
-                    ) : (
-                        <div className={shared.wrap}>
-                            <table className={shared.table}>
-                                <thead>
-                                    <tr>
-                                        <th>app</th>
-                                        <th>device</th>
-                                        <th>client</th>
-                                        <th>ip</th>
-                                        <th>since</th>
-                                        <th>last used</th>
-                                        <th />
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {data.apps.map((a) => (
-                                        <tr key={a.familyId}>
-                                            <td>{a.app.name}</td>
-                                            <td>{a.deviceName ?? "—"}</td>
-                                            <td
-                                                title={a.userAgent ?? undefined}
-                                            >
-                                                {describeUserAgent(a.userAgent)}
-                                            </td>
-                                            <td>{a.ip ?? "—"}</td>
-                                            <td>{when(a.createdAt)}</td>
-                                            <td>
-                                                {a.lastUsedAt
-                                                    ? when(a.lastUsedAt)
-                                                    : "—"}
-                                            </td>
-                                            <td>
-                                                <button
-                                                    type="button"
-                                                    className={shared.action}
-                                                    data-tone="danger"
-                                                    onClick={() =>
-                                                        revoke(
-                                                            `/users/${user.id}/app-sessions/${a.familyId}`,
-                                                            `sign out ${a.app.name}?`,
-                                                            "The app will have to sign in again on that device.",
-                                                        )
-                                                    }
+                        <div className="grid gap-2 border-t pt-4">
+                            <h3 className="text-[0.7rem] tracking-wide text-muted-foreground uppercase">
+                                app sign-ins
+                            </h3>
+                            {data.apps.length === 0 ? (
+                                <p className="text-xs text-muted-foreground">
+                                    no apps signed in
+                                </p>
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full border-collapse text-xs">
+                                        <thead>
+                                            <tr className="border-b text-left text-[0.7rem] text-muted-foreground">
+                                                <th className="py-2 pr-4 font-normal">
+                                                    app
+                                                </th>
+                                                <th className="py-2 pr-4 font-normal">
+                                                    device
+                                                </th>
+                                                <th className="py-2 pr-4 font-normal">
+                                                    client
+                                                </th>
+                                                <th className="py-2 pr-4 font-normal">
+                                                    ip
+                                                </th>
+                                                <th className="py-2 pr-4 font-normal">
+                                                    since
+                                                </th>
+                                                <th className="py-2 pr-4 font-normal">
+                                                    last used
+                                                </th>
+                                                <th className="py-2 font-normal" />
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {data.apps.map((a) => (
+                                                <tr
+                                                    key={a.familyId}
+                                                    className="border-b border-border/60 last:border-b-0"
                                                 >
-                                                    revoke
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                                                    <td className="py-2 pr-4 font-medium">
+                                                        {a.app.name}
+                                                    </td>
+                                                    <td className="py-2 pr-4 text-muted-foreground">
+                                                        {a.deviceName ?? "-"}
+                                                    </td>
+                                                    <td
+                                                        className="py-2 pr-4 text-muted-foreground"
+                                                        title={
+                                                            a.userAgent ??
+                                                            undefined
+                                                        }
+                                                    >
+                                                        {describeUserAgent(
+                                                            a.userAgent,
+                                                        )}
+                                                    </td>
+                                                    <td className="whitespace-nowrap py-2 pr-4 tabular-nums text-muted-foreground">
+                                                        {a.ip ?? "-"}
+                                                    </td>
+                                                    <td className="whitespace-nowrap py-2 pr-4 tabular-nums text-muted-foreground">
+                                                        {when(a.createdAt)}
+                                                    </td>
+                                                    <td className="whitespace-nowrap py-2 pr-4 tabular-nums text-muted-foreground">
+                                                        {a.lastUsedAt
+                                                            ? when(a.lastUsedAt)
+                                                            : "-"}
+                                                    </td>
+                                                    <td className="py-2 text-right">
+                                                        <Button
+                                                            type="button"
+                                                            variant="destructive"
+                                                            size="xs"
+                                                            onClick={() =>
+                                                                revoke(
+                                                                    `/users/${user.id}/app-sessions/${a.familyId}`,
+                                                                    `sign out ${a.app.name}?`,
+                                                                    "The app will have to sign in again on that device.",
+                                                                )
+                                                            }
+                                                        >
+                                                            revoke
+                                                        </Button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
                         </div>
-                    )}
-                </>
-            )}
-        </section>
+                    </>
+                )}
+            </div>
+        </Frame>
     );
 }

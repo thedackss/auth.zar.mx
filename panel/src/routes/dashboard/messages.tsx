@@ -1,8 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { ApiError, api, type ContactMessage, type Paginated } from "@/api";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Frame } from "@/components/xp/frame";
+import { Pager } from "@/components/xp/pager";
+import { usePageSize } from "@/hooks/page-size";
+import { cn } from "@/lib/utils";
 import { AdminOnly } from "./-admin";
-import shared from "./-shared.module.scss";
 
 interface MessagesSearch {
     page?: number;
@@ -33,24 +40,34 @@ function Messages() {
     const page = search.page ?? 1;
     const unreadOnly = search.unread ?? false;
     const open = search.open ?? null;
-    const update = (patch: Partial<MessagesSearch>) =>
-        void navigate({
-            search: (prev) => ({ ...prev, ...patch }),
-            replace: true,
-        });
-    const setPage = (next: number) =>
-        update({ page: next > 1 ? next : undefined });
+    const limit = usePageSize({ rowHeight: 42, extraChrome: 44 });
+    const update = useCallback(
+        (patch: Partial<MessagesSearch>) =>
+            void navigate({
+                search: (prev) => ({ ...prev, ...patch }),
+                replace: true,
+            }),
+        [navigate],
+    );
+    const setPage = useCallback(
+        (next: number) => update({ page: next > 1 ? next : undefined }),
+        [update],
+    );
     const setOpen = (id: string | null) => update({ open: id ?? undefined });
     const [data, setData] = useState<Paginated<ContactMessage> | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         try {
-            setData(
-                await api<Paginated<ContactMessage>>(
-                    `/contact?page=${page}&limit=20&unread=${unreadOnly}`,
-                ),
+            const res = await api<Paginated<ContactMessage>>(
+                `/contact?page=${page}&limit=${limit}&unread=${unreadOnly}`,
             );
+            const maxPage = Math.max(res.meta.totalPages, 1);
+            if (page > maxPage) {
+                setPage(maxPage);
+                return;
+            }
+            setData(res);
         } catch (err) {
             setError(
                 err instanceof ApiError
@@ -58,7 +75,7 @@ function Messages() {
                     : "Failed to load messages",
             );
         }
-    }, [page, unreadOnly]);
+    }, [page, limit, unreadOnly, setPage]);
 
     useEffect(() => {
         void load();
@@ -83,157 +100,192 @@ function Messages() {
         }
     }
 
-    if (!data) {
-        return error ? (
-            <p className={shared.error}>{error}</p>
-        ) : (
-            <p className={shared.muted}>loading...</p>
-        );
-    }
-
     return (
-        <>
-            {error && <p className={shared.error}>{error}</p>}
+        <Frame title="messages" focus>
+            <div className="grid gap-3">
+                {error && (
+                    <p className="rounded-sm border border-danger/50 bg-danger/10 px-3 py-2 text-xs text-danger">
+                        {error}
+                    </p>
+                )}
 
-            <div className={shared.inlineForm}>
-                <label>
-                    <input
-                        type="checkbox"
-                        checked={unreadOnly}
-                        onChange={(e) =>
-                            update({
-                                page: undefined,
-                                unread: e.target.checked || undefined,
-                            })
-                        }
-                    />{" "}
-                    unread only
-                </label>
-            </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+                    <div className="flex items-center gap-2">
+                        <Switch
+                            id="unread-only"
+                            size="sm"
+                            checked={unreadOnly}
+                            onCheckedChange={(checked) =>
+                                update({
+                                    page: undefined,
+                                    unread: checked || undefined,
+                                })
+                            }
+                        />
+                        <Label
+                            htmlFor="unread-only"
+                            className="text-xs font-normal text-muted-foreground"
+                        >
+                            unread only
+                        </Label>
+                    </div>
 
-            {data.items.length === 0 ? (
-                <p className={shared.muted}>no messages</p>
-            ) : (
-                <div className={shared.wrap}>
-                    <table className={shared.table}>
-                        <thead>
-                            <tr>
-                                <th>when</th>
-                                <th>from</th>
-                                <th>via</th>
-                                <th>message</th>
-                                <th />
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {data.items.map((m) => (
-                                <Fragment key={m.id}>
-                                    <tr
-                                        className={
-                                            m.readAt ? undefined : shared.unread
-                                        }
-                                    >
-                                        <td>
-                                            {new Date(
-                                                m.createdAt,
-                                            ).toLocaleString()}
-                                        </td>
-                                        <td>
-                                            {m.name}{" "}
-                                            <span className={shared.muted}>
-                                                &lt;{m.email}&gt;
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <span className={shared.tag}>
-                                                {m.appName}
-                                            </span>
-                                        </td>
-                                        <td className={shared.preview}>
-                                            {m.message}
-                                        </td>
-                                        <td>
-                                            <button
-                                                type="button"
-                                                className={shared.action}
-                                                onClick={() => toggle(m)}
-                                            >
-                                                {open === m.id
-                                                    ? "close"
-                                                    : "open"}
-                                            </button>
-                                        </td>
-                                    </tr>
-                                    {open === m.id && (
-                                        <tr>
-                                            <td colSpan={5}>
-                                                <p className={shared.message}>
-                                                    {m.message}
-                                                </p>
-                                                <div className={shared.actions}>
-                                                    <a
-                                                        className={
-                                                            shared.action
-                                                        }
-                                                        href={`mailto:${m.email}`}
-                                                    >
-                                                        reply
-                                                    </a>
-                                                    <button
-                                                        type="button"
-                                                        className={
-                                                            shared.action
-                                                        }
-                                                        onClick={() =>
-                                                            setRead(
-                                                                m,
-                                                                !m.readAt,
-                                                            )
-                                                        }
-                                                    >
-                                                        {m.readAt
-                                                            ? "mark unread"
-                                                            : "mark read"}
-                                                    </button>
-                                                    <span
-                                                        className={shared.muted}
-                                                    >
-                                                        {m.ip && `ip ${m.ip}`}
-                                                        {m.locale &&
-                                                            ` · ${m.locale}`}
-                                                    </span>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    )}
-                                </Fragment>
-                            ))}
-                        </tbody>
-                    </table>
+                    {data && data.items.length > 0 && (
+                        <Pager
+                            page={data.meta.page}
+                            totalPages={data.meta.totalPages}
+                            total={data.meta.total}
+                            label="messages"
+                            onPage={setPage}
+                        />
+                    )}
                 </div>
-            )}
 
-            <div className={shared.pager}>
-                <button
-                    type="button"
-                    className={shared.action}
-                    disabled={page <= 1}
-                    onClick={() => setPage(page - 1)}
-                >
-                    prev
-                </button>
-                <span>
-                    page {data.meta.page} / {Math.max(data.meta.totalPages, 1)}
-                </span>
-                <button
-                    type="button"
-                    className={shared.action}
-                    disabled={page >= data.meta.totalPages}
-                    onClick={() => setPage(page + 1)}
-                >
-                    next
-                </button>
+                {!data ? (
+                    !error && (
+                        <p className="text-xs text-muted-foreground">
+                            loading...
+                        </p>
+                    )
+                ) : data.items.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">no messages</p>
+                ) : (
+                    <>
+                        <div className="overflow-x-auto">
+                            <table className="w-full border-collapse text-xs">
+                                <thead>
+                                    <tr className="border-b text-left text-[0.7rem] text-muted-foreground">
+                                        <th className="py-2 pr-4 font-normal">
+                                            when
+                                        </th>
+                                        <th className="py-2 pr-4 font-normal">
+                                            from
+                                        </th>
+                                        <th className="py-2 pr-4 font-normal">
+                                            via
+                                        </th>
+                                        <th className="py-2 pr-4 font-normal">
+                                            message
+                                        </th>
+                                        <th className="py-2 font-normal" />
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {data.items.map((m) => (
+                                        <Fragment key={m.id}>
+                                            <tr
+                                                className={cn(
+                                                    "border-b border-border/60 last:border-b-0",
+                                                    !m.readAt && "bg-accent/40",
+                                                )}
+                                            >
+                                                <td className="whitespace-nowrap py-2.5 pr-4 tabular-nums text-muted-foreground">
+                                                    {new Date(
+                                                        m.createdAt,
+                                                    ).toLocaleString()}
+                                                </td>
+                                                <td className="py-2.5 pr-4">
+                                                    <span
+                                                        className={cn(
+                                                            !m.readAt &&
+                                                                "font-semibold text-foreground",
+                                                        )}
+                                                    >
+                                                        {m.name}
+                                                    </span>{" "}
+                                                    <span className="text-muted-foreground">
+                                                        &lt;{m.email}&gt;
+                                                    </span>
+                                                </td>
+                                                <td className="py-2.5 pr-4">
+                                                    <Badge variant="outline">
+                                                        {m.appName}
+                                                    </Badge>
+                                                </td>
+                                                <td className="max-w-xs truncate py-2.5 pr-4 text-muted-foreground">
+                                                    {m.message}
+                                                </td>
+                                                <td className="py-2.5 text-right">
+                                                    <Button
+                                                        type="button"
+                                                        variant={
+                                                            open === m.id
+                                                                ? "secondary"
+                                                                : "outline"
+                                                        }
+                                                        size="xs"
+                                                        onClick={() =>
+                                                            toggle(m)
+                                                        }
+                                                    >
+                                                        {open === m.id
+                                                            ? "close"
+                                                            : "open"}
+                                                    </Button>
+                                                </td>
+                                            </tr>
+                                            {open === m.id && (
+                                                <tr className="border-b border-border/60 bg-secondary/40">
+                                                    <td
+                                                        colSpan={5}
+                                                        className="whitespace-normal px-3 py-3"
+                                                    >
+                                                        <p className="whitespace-pre-wrap text-xs leading-relaxed text-foreground">
+                                                            {m.message}
+                                                        </p>
+                                                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                                                            <Button
+                                                                asChild
+                                                                size="xs"
+                                                            >
+                                                                <a
+                                                                    href={`mailto:${m.email}`}
+                                                                >
+                                                                    reply
+                                                                </a>
+                                                            </Button>
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="xs"
+                                                                onClick={() =>
+                                                                    setRead(
+                                                                        m,
+                                                                        !m.readAt,
+                                                                    )
+                                                                }
+                                                            >
+                                                                {m.readAt
+                                                                    ? "mark unread"
+                                                                    : "mark read"}
+                                                            </Button>
+                                                            <span className="text-[0.7rem] text-muted-foreground">
+                                                                {m.ip &&
+                                                                    `ip ${m.ip}`}
+                                                                {m.locale &&
+                                                                    ` / ${m.locale}`}
+                                                            </span>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            )}
+                                        </Fragment>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <Pager
+                            page={data.meta.page}
+                            totalPages={data.meta.totalPages}
+                            total={data.meta.total}
+                            label="messages"
+                            onPage={setPage}
+                            className="border-t pt-3"
+                        />
+                    </>
+                )}
             </div>
-        </>
+        </Frame>
     );
 }
